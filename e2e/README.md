@@ -76,8 +76,10 @@ DB側の所有管理は、それでも別の実行のデータに触れないた
 e2e/
   tests/                  specファイル。機能ごとにフォルダを分ける
     auth/                 ログイン、メールアドレスの非公開（新規登録で確認コード送信の表示まで）、廃止したRPCの確認（確認コード入力による登録完了・パスワードリセットは未作成）
+    profile/              プロフィールの編集（目標の追加、保存に失敗したときに登録済みの目標が残ること、プロフィール画像の縮小。ほかの項目の編集は未作成）
     record/               学習記録の追加・編集・削除（削除・画像の差し替え・0件更新のときの Storage の画像の後始末を含む）
     follow/               フォロー（非公開アカウントの承認制などRLSの検証を含む）
+    home/                 ホームのタイムラインの表示（フォロータブ・目標タブに出る記録、並び順、いいねの状態と件数）
     material/             教材の追加（オリジナル教材の登録。市販の教材の検索からの追加は未作成）
     storage/              画像アップロードの権限
     landing/              ランディングページ（アイコンフォントを読み込めたときのアイコンの表示）
@@ -90,6 +92,7 @@ e2e/
     userClient.ts         指定ユーザーとしてログインしたanon keyのクライアント（RLSの検証用）
     studyLog.ts           学習記録・教材のテストデータの作成・DBからの取得
     studyLogImage.ts      学習記録の画像（Storage の study-logs バケット）の用意・存在の確認・削除
+    avatar.ts             プロフィール画像（Storage の avatars バケット）の URL の取得・削除
     timeline.ts           ホームのタイムラインの記録の特定・「…」メニューの操作
     notification.ts       操作の結果の通知（toast）の取得
     env.ts                環境変数・ローカル接続の確認
@@ -103,7 +106,7 @@ e2e/
 ### フォルダ・ファイルの分け方
 
 - `tests/<機能>/<操作>.spec.ts` とする（例: `tests/record/create-record.spec.ts`）
-- 機能フォルダはアプリの機能単位で切る。今後増える想定: `home/`（タイムライン・いいね）、`report/`、`profile/`、`setting/`
+- 機能フォルダはアプリの機能単位で切る。今後増える想定: `report/`、`setting/`
 - フォルダ名は英語の単数形にする
 - 実行中の一覧には、フォルダごとの日本語の分類名が先頭に表示される（例: `認証 > メールアドレスでのログイン > ...`）。フォルダを追加したら `e2e/reporter.ts` の `CATEGORY_LABELS` に分類名を追加する（未登録だと実行後に警告が出る）
 - 1ファイルには1つの操作に関するテストをまとめ、`test.describe` 名はその操作を表す日本語にする
@@ -113,8 +116,7 @@ e2e/
 
 - `test` / `expect` は `@playwright/test` ではなく `helpers/fixtures` から import する
 - ログイン状態が必要なら `loggedInPage` を、ユーザー情報だけ必要なら `testUser` を使う
-- 他のユーザーが必要なテスト（フォロー・いいね等）は `createTestUser()` で作り、`deleteTestUser()` で削除する
-  - 頻繁に使うようになったら fixture 化して `helpers/fixtures.ts` に追加する
+- 他のユーザーが必要なテスト（フォロー・いいね等）は `createOtherUser` fixture で作る。作ったユーザーは、テストの成功・失敗にかかわらず終了時にすべて削除される
 - 必要なデータはテスト内（またはfixture）で作る。既存データの存在を前提にしない
 - テストしたい操作の「前提」にすぎないデータは、画面から作らずにローカルのSupabaseへ直接入れてよい
   - 例: 記録の編集をテストするとき、編集する記録は `helpers/studyLog.ts` の `createStudyLog()` で用意する（記録の作成の画面操作は `create-record.spec.ts` で確かめている）
@@ -123,6 +125,7 @@ e2e/
   - 検証に使う文字列は `testUser.id` を含めるなどして一意にする。件数や「空であること」を全体に対して検証しない
 - Storageにアップロードしたファイルはユーザー削除では消えないため、使う場合は個別に削除する処理を fixture に入れる
   - 学習記録の画像は `studyLogImages` fixture を使う。テスト終了時に testUser のフォルダの画像をすべて削除するので、画面の操作でアップロードされた画像も残らない（アップロードしないテストでも、画面から画像を選ぶなら fixture を受け取る）
+  - プロフィール画像は `avatars` fixture を使う。テスト終了時に testUser の画像をすべて削除する
   - 前提の画像は service role ではなく本人としてアップロードする（`helpers/studyLogImage.ts`）。削除のポリシーは owner_id が本人の画像にしか削除を許さないため、service role でアップロードした画像はアプリから消せない
   - 削除し忘れたファイルは `pnpm test:e2e:assert-clean` で検出される（CI でも実行している）
 - 要素は `getByRole` / `getByLabel` / `getByText` など、ユーザーから見える情報で取得する

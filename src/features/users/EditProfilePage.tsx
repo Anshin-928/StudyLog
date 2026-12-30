@@ -25,7 +25,7 @@ import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import { useBlocker, useNavigate } from 'react-router-dom';
 import { supabase, getSessionUser } from '../../lib/supabase';
 import NavigationBlockerDialog from '../../components/NavigationBlockerDialog';
-import { compressImage } from '../../lib/compressImage';
+import { compressAvatar } from '../../lib/compressAvatar';
 import { validateImageFile, safeImageExt } from '../../lib/imageValidation';
 import { GOAL_CATEGORIES, getGoalSuggestions, GoalCategory } from '../../constants/goalGroups';
 import defaultAvatar from '../../assets/defaultAvatar.webp';
@@ -126,7 +126,7 @@ export default function EditProfilePage({ onProfileSaved }: EditProfileProps) {
       return;
     }
 
-    const compressed = await compressImage(file);
+    const compressed = await compressAvatar(file);
     setPendingAvatarFile(compressed);
     setPreviewAvatarUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev);
@@ -192,18 +192,11 @@ export default function EditProfilePage({ onProfileSaved }: EditProfileProps) {
         .eq('id', user.id);
       if (profileError) throw profileError;
 
-      // user_goals を全削除→再挿入で同期
-      await supabase.from('user_goals').delete().eq('user_id', user.id);
-      if (goals.length > 0) {
-        const { error: goalsError } = await supabase.from('user_goals').insert(
-          goals.map((g) => ({
-            user_id: user.id,
-            goal_group: g.goalGroup,
-            goal_category: g.goalCategory,
-          })),
-        );
-        if (goalsError) throw goalsError;
-      }
+      // 削除と追加を1つのトランザクションで行い、失敗しても登録済みの目標が消えないようにする
+      const { error: goalsError } = await supabase.rpc('replace_my_goals', {
+        goals: goals.map((g) => ({ goal_group: g.goalGroup, goal_category: g.goalCategory })),
+      });
+      if (goalsError) throw goalsError;
 
       // ref を使って同期的にフラグを立てる（state 更新は非同期なので blocker を ref で制御）
       savedSuccessfullyRef.current = true;
