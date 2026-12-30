@@ -1,22 +1,14 @@
 // src/features/report/PieDetailsView.tsx
 
 import { useState, useEffect, useMemo } from 'react';
-import {
-  Box,
-  Typography,
-  IconButton,
-  LinearProgress,
-  Chip,
-  useTheme,
-  useMediaQuery,
-  alpha,
-} from '@mui/material';
+import { Box, Typography, IconButton, useTheme, useMediaQuery } from '@mui/material';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip as RechartsTooltip } from 'recharts';
 import { type LogEntry, formatDuration, toLocalDate, buildPieData } from './reportUtils';
+import MaterialRankRow from './MaterialRankRow';
 
 // ==========================================
 // カスタム Pie Tooltip（ReportPage.tsx でも使用するためエクスポート）
@@ -329,119 +321,19 @@ export default function PieDetailsView({ onBack, allLogs }: PieDetailsViewProps)
               overflow: 'hidden',
             }}
           >
-            {pieData.map((item, i) => {
-              const pct = totalMinutes > 0 ? Math.round((item.value / totalMinutes) * 100) : 0;
-              const isLast = i === pieData.length - 1;
-              return (
-                <Box
-                  key={item.key}
-                  sx={{
-                    px: isMobile ? 2 : 3,
-                    py: 2,
-                    borderBottom: isLast ? 'none' : '1px solid',
-                    borderColor: 'divider',
-                  }}
-                >
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
-                    <Typography
-                      sx={{
-                        width: 20,
-                        textAlign: 'center',
-                        fontWeight: 'bold',
-                        fontSize: '13px',
-                        color: i < 3 ? item.color : 'text.disabled',
-                        flexShrink: 0,
-                      }}
-                    >
-                      {i + 1}
-                    </Typography>
-                    {item.image ? (
-                      <Box
-                        component="img"
-                        src={item.image}
-                        sx={{
-                          width: 32,
-                          height: 44,
-                          flexShrink: 0,
-                          objectFit: 'cover',
-                          borderRadius: '4px',
-                          border: '1px solid',
-                          borderColor: 'divider',
-                        }}
-                      />
-                    ) : (
-                      <Box
-                        sx={{
-                          width: 32,
-                          height: 44,
-                          flexShrink: 0,
-                          borderRadius: '4px',
-                          backgroundColor: alpha(item.color, 0.12),
-                          color: item.color,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          border: '1px solid',
-                          borderColor: 'divider',
-                        }}
-                      >
-                        <MenuBookOutlinedIcon sx={{ fontSize: '18px' }} />
-                      </Box>
-                    )}
-                    <Typography
-                      sx={{
-                        fontSize: '13px',
-                        fontWeight: 'bold',
-                        color: 'text.primary',
-                        flexGrow: 1,
-                        minWidth: 0,
-                        display: '-webkit-box',
-                        overflow: 'hidden',
-                        WebkitBoxOrient: 'vertical',
-                        WebkitLineClamp: 2,
-                        lineHeight: 1.3,
-                      }}
-                    >
-                      {item.name}
-                    </Typography>
-                    <Typography
-                      sx={{
-                        fontSize: '13px',
-                        fontWeight: 'bold',
-                        color: 'text.secondary',
-                        flexShrink: 0,
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {formatDuration(item.value)}
-                    </Typography>
-                    <Chip
-                      label={`${pct}%`}
-                      size="small"
-                      sx={{
-                        height: '20px',
-                        fontSize: '11px',
-                        fontWeight: 'bold',
-                        backgroundColor: alpha(item.color, 0.12),
-                        color: item.color,
-                        flexShrink: 0,
-                      }}
-                    />
-                  </Box>
-                  <LinearProgress
-                    variant="determinate"
-                    value={pct}
-                    sx={{
-                      height: 6,
-                      borderRadius: 3,
-                      ml: '36px',
-                      backgroundColor: alpha(item.color, 0.12),
-                      '& .MuiLinearProgress-bar': { backgroundColor: item.color, borderRadius: 3 },
-                    }}
-                  />
-                </Box>
-              );
-            })}
+            {pieData.map((item, i) => (
+              <Box
+                key={item.key}
+                sx={{
+                  px: isMobile ? 2 : 3,
+                  py: 2,
+                  borderBottom: i === pieData.length - 1 ? 'none' : '1px solid',
+                  borderColor: 'divider',
+                }}
+              >
+                <MaterialRankRow item={item} rank={i + 1} total={totalMinutes} />
+              </Box>
+            ))}
           </Box>
         </>
       )}

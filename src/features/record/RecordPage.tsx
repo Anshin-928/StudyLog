@@ -865,7 +865,17 @@ export default function RecordPage({ onRecordChanged }: { onRecordChanged?: () =
         </FullWidthTabs>
       </Box>
 
-      <Box sx={{ flexGrow: 1, overflowY: 'auto', pb: isMobile ? 0 : 3, px: isMobile ? 0 : 1 }}>
+      <Box
+        sx={{
+          flexGrow: 1,
+          overflowY: 'auto',
+          pb: isMobile ? 0 : 3,
+          pl: isMobile ? 0 : 1,
+          // スクロールバーが中身のすぐ横に出ないよう、パネルの余白の中まで右に広げる（中身の幅は変えない）
+          mr: isMobile ? 0 : -3,
+          pr: isMobile ? 0 : 4,
+        }}
+      >
         <Box sx={{ display: tabIndex === 0 ? 'block' : 'none' }}>
           <ManualInputTab
             selectedMaterial={selectedMaterial}

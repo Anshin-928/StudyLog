@@ -11,7 +11,6 @@ import {
   Menu,
   MenuItem,
   ListItemIcon,
-  useMediaQuery,
   useTheme,
   alpha,
 } from '@mui/material';
@@ -39,7 +38,6 @@ export default function MaterialCard({
   dragHandleProps,
 }: MaterialCardProps) {
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
 
   const handleMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
@@ -62,8 +60,9 @@ export default function MaterialCard({
     <>
       <Card
         sx={{
-          height: isMobile ? '170px' : '260px',
-          width: isMobile ? '100%' : '195px',
+          // 中の表紙・余白・文字は、カードの幅を基準（cqi）にして大きさを変える
+          containerType: 'inline-size',
+          width: '100%',
           display: 'flex',
           flexDirection: 'column',
           borderRadius: '12px',
@@ -88,21 +87,21 @@ export default function MaterialCard({
       >
         <Box
           sx={{
-            height: isMobile ? '105px' : '180px',
+            height: 'calc(40px + 72cqi)',
             flexShrink: 0,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            pt: isMobile ? 2 : 1.5,
+            pt: '14px',
             pb: '0',
-            px: isMobile ? 1 : 2,
+            px: 'clamp(8px, 8.5cqi, 16px)',
           }}
         >
           <CardMedia
             component="img"
             sx={{
               height: '100%',
-              maxHeight: isMobile ? '85px' : '140px',
+              maxHeight: '85%',
               width: 'auto',
               maxWidth: '100%',
               objectFit: 'contain',
@@ -119,8 +118,8 @@ export default function MaterialCard({
             onContextMenu={(e) => e.preventDefault()}
             sx={{
               position: 'absolute',
-              top: isMobile ? 2 : 8,
-              right: isMobile ? 2 : 8,
+              top: 'clamp(2px, 6.5cqi - 5px, 8px)',
+              right: 'clamp(2px, 6.5cqi - 5px, 8px)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -135,7 +134,7 @@ export default function MaterialCard({
             }}
           >
             <DragIndicatorOutlinedIcon
-              sx={{ fontSize: isMobile ? '16px' : '20px', color: 'text.disabled' }}
+              sx={{ fontSize: 'clamp(16px, 11.5px + 4.4cqi, 20px)', color: 'text.disabled' }}
             />
           </Box>
         ) : (
@@ -144,24 +143,22 @@ export default function MaterialCard({
             onClick={handleMenuOpen}
             sx={{
               position: 'absolute',
-              top: isMobile ? 0 : 8,
-              right: isMobile ? 0 : 8,
+              top: 'clamp(0px, 8.7cqi - 9px, 8px)',
+              right: 'clamp(0px, 8.7cqi - 9px, 8px)',
               color: 'text.secondary',
-              p: isMobile ? '4px' : '8px',
-              backgroundColor: isMobile
-                ? alpha(theme.palette.background.paper, 0.7)
-                : 'transparent',
+              p: 'clamp(4px, 4.4cqi - 0.5px, 8px)',
+              backgroundColor: alpha(theme.palette.background.paper, 0.7),
               '&:hover': { backgroundColor: 'action.hover' },
             }}
           >
-            <MoreVertOutlinedIcon sx={{ fontSize: isMobile ? '18px' : '20px' }} />
+            <MoreVertOutlinedIcon sx={{ fontSize: 'clamp(18px, 15.8px + 2.2cqi, 20px)' }} />
           </IconButton>
         )}
 
         {/* タイトル部分 */}
         <CardContent
           sx={{
-            p: isMobile ? '4px 6px !important' : 1.5,
+            p: 'clamp(4px, 8.7cqi - 5px, 12px) clamp(6px, 6.5cqi - 0.7px, 12px) !important',
             flexGrow: 1,
             display: 'flex',
             flexDirection: 'column',
@@ -173,12 +170,12 @@ export default function MaterialCard({
               color: 'text.primary',
               fontWeight: 'bold',
               lineHeight: 1.2,
-              fontSize: isMobile ? '10px' : '14px',
+              fontSize: 'clamp(10px, 5.5px + 4.4cqi, 14px)',
               display: '-webkit-box',
               overflow: 'hidden',
               WebkitBoxOrient: 'vertical',
-              WebkitLineClamp: isMobile ? 3 : 3,
-              height: isMobile ? '36px' : '51px',
+              WebkitLineClamp: 3,
+              height: '3.6em', // 3行分（lineHeight 1.2 × 3）
             }}
           >
             {material.name}

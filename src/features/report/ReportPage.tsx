@@ -5,7 +5,6 @@ import {
   Box,
   Typography,
   CircularProgress,
-  LinearProgress,
   Chip,
   useMediaQuery,
   useTheme,
@@ -33,6 +32,9 @@ import {
   getSummaryDates,
   buildPieData,
 } from './reportUtils';
+import MaterialRankRow from './MaterialRankRow';
+import DurationLabel from './DurationLabel';
+import { trendChartSizes } from './trendChartSizes';
 import TrendDetailsView from './TrendDetailsView';
 import PieDetailsView, { CustomPieTooltip } from './PieDetailsView';
 
@@ -67,110 +69,11 @@ function MaterialRanking({
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-      {pieData.map((item, i) => {
-        const pct = total > 0 ? Math.round((item.value / total) * 100) : 0;
-        return (
-          <Box key={item.key}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 0.75 }}>
-              <Typography
-                sx={{
-                  width: 20,
-                  textAlign: 'center',
-                  fontWeight: 'bold',
-                  fontSize: '13px',
-                  color: i < 3 ? item.color : 'text.disabled',
-                  flexShrink: 0,
-                }}
-              >
-                {i + 1}
-              </Typography>
-              {item.image ? (
-                <Box
-                  component="img"
-                  src={item.image}
-                  sx={{
-                    width: 32,
-                    height: 44,
-                    flexShrink: 0,
-                    objectFit: 'cover',
-                    borderRadius: '4px',
-                    border: '1px solid',
-                    borderColor: 'divider',
-                  }}
-                />
-              ) : (
-                <Box
-                  sx={{
-                    width: 32,
-                    height: 44,
-                    flexShrink: 0,
-                    borderRadius: '4px',
-                    backgroundColor: alpha(item.color, 0.12),
-                    color: item.color,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    border: '1px solid',
-                    borderColor: 'divider',
-                  }}
-                >
-                  <MenuBookOutlinedIcon sx={{ fontSize: '18px' }} />
-                </Box>
-              )}
-              <Typography
-                sx={{
-                  fontSize: '13px',
-                  fontWeight: 'bold',
-                  color: 'text.primary',
-                  flexGrow: 1,
-                  minWidth: 0,
-                  display: '-webkit-box',
-                  overflow: 'hidden',
-                  WebkitBoxOrient: 'vertical',
-                  WebkitLineClamp: 2,
-                  lineHeight: 1.3,
-                }}
-              >
-                {item.name}
-              </Typography>
-              <Typography
-                sx={{
-                  fontSize: '13px',
-                  fontWeight: 'bold',
-                  color: 'text.secondary',
-                  flexShrink: 0,
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {formatDuration(item.value)}
-              </Typography>
-              <Typography
-                sx={{
-                  fontSize: '12px',
-                  color: item.color,
-                  fontWeight: 'bold',
-                  flexShrink: 0,
-                  minWidth: '36px',
-                  textAlign: 'right',
-                }}
-              >
-                {pct}%
-              </Typography>
-            </Box>
-            <LinearProgress
-              variant="determinate"
-              value={pct}
-              sx={{
-                height: 6,
-                borderRadius: 3,
-                ml: '36px',
-                backgroundColor: alpha(item.color, 0.12),
-                '& .MuiLinearProgress-bar': { backgroundColor: item.color, borderRadius: 3 },
-              }}
-            />
-          </Box>
-        );
-      })}
+      {pieData.map((item, i) => (
+        <Box key={item.key}>
+          <MaterialRankRow item={item} rank={i + 1} total={total} />
+        </Box>
+      ))}
     </Box>
   );
 }
@@ -395,6 +298,9 @@ export default function ReportPage() {
               flexGrow: 1,
               overflowY: 'auto',
               overflowX: 'hidden',
+              // スクロールバーが中身のすぐ横に出ないよう、パネルの余白の中まで右に広げる（中身の幅は変えない）
+              mr: isMobile ? 0 : -3,
+              pr: isMobile ? 0 : 3,
               pb: isMobile ? 'calc(56px + env(safe-area-inset-bottom) + 24px)' : 2,
             }}
           >
@@ -507,8 +413,6 @@ export default function ReportPage() {
               ) : (
                 (() => {
                   const BAR_AREA_H = isMobile ? 180 : 200;
-                  const ICON_COL_W = isMobile ? 46 : 60;
-                  const RIGHT_PAD_W = isMobile ? 6 : 16;
 
                   const effectiveH = BAR_AREA_H - 24;
                   const tickPositions = summaryYTicks.map((t) => ({
@@ -517,7 +421,7 @@ export default function ReportPage() {
                   }));
 
                   return (
-                    <Box sx={{ overflowX: 'hidden' }}>
+                    <Box sx={{ containerType: 'inline-size' }}>
                       <Table
                         size="small"
                         sx={{
@@ -525,17 +429,14 @@ export default function ReportPage() {
                           borderSpacing: 0,
                           tableLayout: 'fixed',
                           width: '100%',
-                          minWidth: isMobile
-                            ? '100%'
-                            : ICON_COL_W + summaryBarData.length * 60 + RIGHT_PAD_W,
                         }}
                       >
                         <colgroup>
-                          <col style={{ width: ICON_COL_W }} />
+                          <col style={{ width: trendChartSizes.iconColumn }} />
                           {summaryBarData.map((d) => (
                             <col key={d.date} />
                           ))}
-                          <col style={{ width: RIGHT_PAD_W }} />
+                          <col style={{ width: trendChartSizes.rightPad }} />
                         </colgroup>
 
                         <TableBody>
@@ -549,8 +450,8 @@ export default function ReportPage() {
                                     sx={{
                                       position: 'absolute',
                                       bottom: tp.bottomPx - 6,
-                                      right: isMobile ? 4 : 8,
-                                      fontSize: isMobile ? '9px' : '10px',
+                                      right: trendChartSizes.tickRight,
+                                      fontSize: trendChartSizes.smallFont,
                                       color: 'text.secondary',
                                       whiteSpace: 'nowrap',
                                       lineHeight: 1,
@@ -604,7 +505,9 @@ export default function ReportPage() {
                                         sx={{
                                           position: 'absolute',
                                           bottom: barTopPx + 4,
-                                          fontSize: isMobile ? '9px' : '10px',
+                                          left: 0,
+                                          right: 0,
+                                          fontSize: trendChartSizes.smallFont,
                                           fontWeight: 'bold',
                                           color: 'text.secondary',
                                           lineHeight: 1.2,
@@ -613,9 +516,7 @@ export default function ReportPage() {
                                           zIndex: 2,
                                         }}
                                       >
-                                        {isMobile
-                                          ? formatDurationShort(total)
-                                          : formatDuration(total)}
+                                        <DurationLabel minutes={total} />
                                       </Typography>
                                     )}
                                     <Box
@@ -669,7 +570,7 @@ export default function ReportPage() {
                                 <Typography
                                   sx={{
                                     fontWeight: 'bold',
-                                    fontSize: isMobile ? '10px' : '12px',
+                                    fontSize: trendChartSizes.dateFont,
                                     color: 'text.primary',
                                     lineHeight: 1.3,
                                   }}
@@ -678,7 +579,7 @@ export default function ReportPage() {
                                 </Typography>
                                 <Typography
                                   sx={{
-                                    fontSize: isMobile ? '9px' : '11px',
+                                    fontSize: trendChartSizes.dowFont,
                                     color: 'text.secondary',
                                     lineHeight: 1.2,
                                   }}
@@ -701,7 +602,8 @@ export default function ReportPage() {
             <Box
               sx={{
                 display: 'flex',
-                flexDirection: isMobile ? 'column' : 'row',
+                // 1枚あたり 280px を取れなくなったら縦に並べる
+                flexWrap: 'wrap',
                 gap: isMobile ? 1.5 : 3,
                 mb: 2,
               }}
@@ -710,7 +612,7 @@ export default function ReportPage() {
               <Box
                 onClick={() => setIsPieDialogOpen(true)}
                 sx={{
-                  flex: 1,
+                  flex: '1 1 280px',
                   minWidth: 0,
                   backgroundColor: 'background.paper',
                   borderRadius: '20px',
@@ -796,8 +698,9 @@ export default function ReportPage() {
                             data={pieDataWithTotal}
                             cx="50%"
                             cy="50%"
-                            innerRadius={55}
-                            outerRadius={85}
+                            // 枠の大きさに対する割合にして、狭いときは円ごと縮める
+                            innerRadius="58%"
+                            outerRadius="89%"
                             paddingAngle={0}
                             dataKey="value"
                             startAngle={90}
@@ -821,7 +724,7 @@ export default function ReportPage() {
               {/* 教材ランキング */}
               <Box
                 sx={{
-                  flex: 1,
+                  flex: '1 1 280px',
                   minWidth: 0,
                   backgroundColor: 'background.paper',
                   borderRadius: '20px',

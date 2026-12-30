@@ -492,8 +492,10 @@ export default function MaterialsPage() {
             flexGrow: 1,
             overflowY: 'auto',
             overflowX: 'hidden',
-            px: isMobile ? 1 : 1,
-            pr: isMobile ? 1 : 1,
+            pl: 1,
+            // スクロールバーが中身のすぐ横に出ないよう、パネルの余白の中まで右に広げる（中身の幅は変えない）
+            mr: isMobile ? 0 : -3,
+            pr: isMobile ? 1 : 4,
             pb: isMobile ? 0 : 3,
             pt: 1,
           }}
@@ -515,7 +517,8 @@ export default function MaterialsPage() {
                 const isOverEmpty = overDropId === `cat-drop-${categoryName}`;
 
                 return (
-                  <Grid size={12} key={categoryName} sx={{ mb: 2 }}>
+                  // 画面幅ではなく一覧の幅を基準（cqi）にして、サイドバーの開閉にも追従させる
+                  <Grid size={12} key={categoryName} sx={{ mb: 2, containerType: 'inline-size' }}>
                     <Typography
                       variant="h6"
                       sx={{
@@ -536,10 +539,10 @@ export default function MaterialsPage() {
                         <Box
                           sx={{
                             display: 'grid',
-                            gridTemplateColumns: isMobile
-                              ? 'repeat(3, 1fr)'
-                              : 'repeat(auto-fill, 195px)',
-                            gap: isMobile ? 1 : 2,
+                            // カードの最小幅も一覧の幅に応じて変え、入らなくなったら折り返す（スマホの幅では3列になる）
+                            gridTemplateColumns:
+                              'repeat(auto-fill, minmax(clamp(80px, 40px + 14cqi, 170px), 1fr))',
+                            gap: 'clamp(8px, 4px + 1.2cqi, 16px)',
                           }}
                         >
                           {isReorderMode

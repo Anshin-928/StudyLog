@@ -36,7 +36,8 @@ const mainMenus: SidebarItem[] = [
 ];
 
 const closedDrawerWidth = 72;
-const openDrawerWidth = 250;
+// 画面幅に応じて変える。下限の 168px は、一番長いメニューの文字が折り返さずに収まる幅
+const openDrawerWidth = 'clamp(168px, 70px + 16.4vw, 250px)';
 // サイドバーの幅と、中のメニューの余白・角丸を同じ時間で変える（ずれるとメニューの背景が逆方向に飛んで見える）
 const toggleDuration = '0.2s';
 

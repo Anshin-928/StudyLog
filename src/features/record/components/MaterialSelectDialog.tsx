@@ -13,7 +13,6 @@ import {
   Dialog,
   DialogTitle,
   DialogContent,
-  useMediaQuery,
   useTheme,
 } from '@mui/material';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
@@ -30,13 +29,13 @@ function SelectableMaterialCard({
   onSelect: (m: Material) => void;
 }) {
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
   return (
     <Card
       onClick={() => onSelect(material)}
       sx={{
-        height: { xs: '165px', sm: '200px' },
+        // 中の表紙・余白・文字は、カードの幅を基準（cqi）にして大きさを変える
+        containerType: 'inline-size',
         width: '100%',
         display: 'flex',
         flexDirection: 'column',
@@ -58,7 +57,7 @@ function SelectableMaterialCard({
             top: 6,
             right: 6,
             color: 'primary.main',
-            fontSize: isMobile ? '16px' : '20px',
+            fontSize: 'clamp(16px, 9.4px + 6.8cqi, 20px)',
             backgroundColor: 'background.paper',
             borderRadius: '50%',
             zIndex: 1,
@@ -67,18 +66,18 @@ function SelectableMaterialCard({
       )}
       <Box
         sx={{
-          height: { xs: '100px', sm: '130px' },
+          height: 'calc(50px + 51cqi)',
+          flexShrink: 0,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          p: isMobile ? 1 : 1.5,
+          p: 'clamp(8px, 1.4px + 6.8cqi, 12px)',
         }}
       >
         <CardMedia
           component="img"
           sx={{
             height: '100%',
-            maxHeight: { xs: '80px', sm: '110px' },
             width: 'auto',
             maxWidth: '100%',
             objectFit: 'contain',
@@ -89,7 +88,7 @@ function SelectableMaterialCard({
       </Box>
       <CardContent
         sx={{
-          p: isMobile ? '4px 6px !important' : 1.5,
+          p: 'clamp(4px, 13.6cqi - 9.3px, 12px) clamp(6px, 10.2cqi - 4px, 12px) !important',
           flexGrow: 1,
           backgroundColor: isSelected ? 'primary.lighter' : 'background.paper',
           borderRadius: '0 0 12px 12px',
@@ -102,7 +101,8 @@ function SelectableMaterialCard({
           variant="caption"
           sx={{
             fontWeight: 'bold',
-            fontSize: { xs: '10px', sm: '11px' },
+            fontSize: 'clamp(10px, 8.3px + 1.7cqi, 11px)',
+            height: '3.6em', // 3行分（lineHeight 1.2 × 3）
             lineHeight: 1.2,
             display: '-webkit-box',
             overflow: 'hidden',
@@ -224,7 +224,7 @@ export default function MaterialSelectDialog({
             </Box>
             <Divider sx={{ mb: 3 }} />
             {sortedCategoryEntries.map(([categoryName, items]) => (
-              <Box key={categoryName} sx={{ mb: 3 }}>
+              <Box key={categoryName} sx={{ mb: 3, containerType: 'inline-size' }}>
                 <Typography
                   variant="subtitle1"
                   sx={{
@@ -241,11 +241,10 @@ export default function MaterialSelectDialog({
                 <Box
                   sx={{
                     display: 'grid',
-                    gridTemplateColumns: {
-                      xs: 'repeat(3, 1fr)',
-                      sm: 'repeat(auto-fill, minmax(140px, 1fr))',
-                    },
-                    gap: { xs: 1, sm: 2 },
+                    // カードの最小幅も一覧の幅に応じて変え、入らなくなったら折り返す（スマホの幅では3列になる）
+                    gridTemplateColumns:
+                      'repeat(auto-fill, minmax(clamp(70px, 40px + 14cqi, 140px), 1fr))',
+                    gap: 'clamp(8px, 4px + 1.2cqi, 16px)',
                   }}
                 >
                   {items.map((item) => (

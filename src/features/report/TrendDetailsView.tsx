@@ -31,6 +31,8 @@ import {
   getTrendPeriodInfo,
   formatTrendPeriodRange,
 } from './reportUtils';
+import DurationLabel from './DurationLabel';
+import { trendChartSizes } from './trendChartSizes';
 
 interface TrendDetailsViewProps {
   onBack: () => void;
@@ -262,8 +264,6 @@ export default function TrendDetailsView({ onBack, allLogs }: TrendDetailsViewPr
       ) : (
         (() => {
           const BAR_AREA_H = isMobile ? 180 : 200;
-          const ICON_COL_W = isMobile ? 46 : 60;
-          const RIGHT_PAD_W = isMobile ? 6 : 16;
           const effectiveH = BAR_AREA_H - 24;
           const tickPositions = yTicks.map((t) => ({
             value: t,
@@ -277,6 +277,7 @@ export default function TrendDetailsView({ onBack, allLogs }: TrendDetailsViewPr
                 borderColor: 'divider',
                 borderRadius: '16px',
                 overflowX: 'hidden',
+                containerType: 'inline-size',
                 mb: 2,
                 backgroundColor: 'background.paper',
               }}
@@ -288,15 +289,14 @@ export default function TrendDetailsView({ onBack, allLogs }: TrendDetailsViewPr
                   borderSpacing: 0,
                   tableLayout: 'fixed',
                   width: '100%',
-                  minWidth: isMobile ? '100%' : ICON_COL_W + barData.length * 60 + RIGHT_PAD_W,
                 }}
               >
                 <colgroup>
-                  <col style={{ width: ICON_COL_W }} />
+                  <col style={{ width: trendChartSizes.iconColumn }} />
                   {barData.map((d) => (
                     <col key={d.date} />
                   ))}
-                  <col style={{ width: RIGHT_PAD_W }} />
+                  <col style={{ width: trendChartSizes.rightPad }} />
                 </colgroup>
                 <TableBody>
                   {/* 棒グラフ行 */}
@@ -309,8 +309,8 @@ export default function TrendDetailsView({ onBack, allLogs }: TrendDetailsViewPr
                             sx={{
                               position: 'absolute',
                               bottom: tp.bottomPx - 6,
-                              right: isMobile ? 4 : 8,
-                              fontSize: isMobile ? '9px' : '10px',
+                              right: trendChartSizes.tickRight,
+                              fontSize: trendChartSizes.smallFont,
                               color: 'text.secondary',
                               whiteSpace: 'nowrap',
                               lineHeight: 1,
@@ -362,7 +362,9 @@ export default function TrendDetailsView({ onBack, allLogs }: TrendDetailsViewPr
                                 sx={{
                                   position: 'absolute',
                                   bottom: barTopPx + 4,
-                                  fontSize: isMobile ? '9px' : '10px',
+                                  left: 0,
+                                  right: 0,
+                                  fontSize: trendChartSizes.smallFont,
                                   fontWeight: 'bold',
                                   color: 'text.secondary',
                                   lineHeight: 1.2,
@@ -371,7 +373,7 @@ export default function TrendDetailsView({ onBack, allLogs }: TrendDetailsViewPr
                                   zIndex: 2,
                                 }}
                               >
-                                {isMobile ? formatDurationShort(total) : formatDuration(total)}
+                                <DurationLabel minutes={total} />
                               </Typography>
                             )}
                             <Box
@@ -422,7 +424,7 @@ export default function TrendDetailsView({ onBack, allLogs }: TrendDetailsViewPr
                         <Typography
                           sx={{
                             fontWeight: 'bold',
-                            fontSize: isMobile ? '10px' : '12px',
+                            fontSize: trendChartSizes.dateFont,
                             color: 'text.primary',
                             lineHeight: 1.3,
                           }}
@@ -432,7 +434,7 @@ export default function TrendDetailsView({ onBack, allLogs }: TrendDetailsViewPr
                         {viewMode !== 'month' && (
                           <Typography
                             sx={{
-                              fontSize: isMobile ? '9px' : '11px',
+                              fontSize: trendChartSizes.dowFont,
                               color: 'text.secondary',
                               lineHeight: 1.2,
                             }}
@@ -530,7 +532,7 @@ export default function TrendDetailsView({ onBack, allLogs }: TrendDetailsViewPr
                           >
                             <Typography
                               sx={{
-                                fontSize: isMobile ? '10px' : '12px',
+                                fontSize: trendChartSizes.dateFont,
                                 fontWeight: 'bold',
                                 color: 'text.primary',
                                 lineHeight: 1.3,
@@ -556,18 +558,14 @@ export default function TrendDetailsView({ onBack, allLogs }: TrendDetailsViewPr
                                   borderBottomColor: 'divider',
                                   color: val ? 'text.primary' : 'text.disabled',
                                   fontWeight: val ? 'bold' : 'normal',
-                                  fontSize: isMobile ? '10px' : '12px',
+                                  fontSize: trendChartSizes.dateFont,
                                   whiteSpace: 'nowrap',
                                   pt: 0.25,
                                   pb: 1.5,
                                   px: 0,
                                 }}
                               >
-                                {val === 0
-                                  ? '0分'
-                                  : isMobile
-                                    ? formatDurationShort(val)
-                                    : formatDuration(val)}
+                                <DurationLabel minutes={val} />
                               </TableCell>
                             );
                           })}

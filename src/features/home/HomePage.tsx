@@ -410,7 +410,17 @@ export default function HomePage({ onRecordChanged }: { onRecordChanged?: () => 
       </Box>
 
       {/* タイムライン */}
-      <Box sx={{ flexGrow: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+      <Box
+        sx={{
+          flexGrow: 1,
+          overflowY: 'auto',
+          display: 'flex',
+          flexDirection: 'column',
+          // スクロールバーが中身のすぐ横に出ないよう、パネルの余白の中まで右に広げる（中身の幅は変えない）
+          mr: isMobile ? 0 : -3,
+          pr: isMobile ? 0 : 3,
+        }}
+      >
         {tabIndex === 0 ? (
           isLoadingFollow ? (
             <Box
