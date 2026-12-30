@@ -13,12 +13,11 @@ import {
   MenuItem,
   ListItemIcon,
   Tooltip,
-  Snackbar,
-  Alert,
   useMediaQuery,
   useTheme,
   alpha,
 } from '@mui/material';
+import { toast } from 'sonner';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import AddIcon from '@mui/icons-material/Add';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
@@ -176,19 +175,6 @@ export default function MaterialsPage() {
   const [deleteMaterialId, setDeleteMaterialId] = useState<string | null>(null);
   const deleteMaterialName = materials.find((m) => m.id === deleteMaterialId)?.name ?? '';
 
-  const [snackbar, setSnackbar] = useState<{
-    open: boolean;
-    message: string;
-    severity: 'error' | 'info' | 'success';
-  }>({
-    open: false,
-    message: '',
-    severity: 'error',
-  });
-  const showSnackbar = (message: string, severity: 'error' | 'info' | 'success' = 'error') =>
-    setSnackbar({ open: true, message, severity });
-  const handleSnackbarClose = () => setSnackbar((s) => ({ ...s, open: false }));
-
   // 並べ替えモード中は離脱ブロック
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
@@ -337,10 +323,10 @@ export default function MaterialsPage() {
         ),
       );
       setIsReorderMode(false);
-      showSnackbar('並べ替えを保存しました', 'success');
+      toast.success('並べ替えを保存しました。');
     } catch (error) {
       console.error(error);
-      showSnackbar('保存中にエラーが発生しました');
+      toast.error('保存中にエラーが発生しました。');
     } finally {
       setIsSaving(false);
     }
@@ -358,11 +344,11 @@ export default function MaterialsPage() {
     const { error } = await supabase.from('materials').update({ status: 'archived' }).eq('id', id);
     if (error) {
       console.error(error);
-      showSnackbar('削除に失敗しました。時間をおいて再度お試しください。');
+      toast.error('削除に失敗しました。時間をおいて再度お試しください。');
       return;
     }
     setMaterials((prev) => prev.filter((m) => m.id !== id));
-    showSnackbar('教材を削除しました', 'success');
+    toast.success('教材を削除しました。');
   };
 
   const handleEdit = (id: string) => setEditMaterialId(id);
@@ -632,7 +618,7 @@ export default function MaterialsPage() {
         onClose={() => setEditMaterialId(null)}
         onUpdated={() => {
           refetch();
-          showSnackbar('教材を更新しました', 'success');
+          toast.success('教材を更新しました。');
         }}
       />
 
@@ -642,17 +628,6 @@ export default function MaterialsPage() {
         onCancel={() => blocker.reset?.()}
         message={'並べ替えの変更が保存されていません。\nこのページを離れると、変更が破棄されます。'}
       />
-
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={4000}
-        onClose={handleSnackbarClose}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert onClose={handleSnackbarClose} severity={snackbar.severity} sx={{ width: '100%' }}>
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
     </Box>
   );
 }

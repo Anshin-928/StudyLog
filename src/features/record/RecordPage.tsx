@@ -14,12 +14,11 @@ import {
   ListItemButton,
   ListItemText,
   ListItemIcon,
-  Snackbar,
-  Alert,
   Fade,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
+import { toast } from 'sonner';
 import ModeEditOutlineOutlinedIcon from '@mui/icons-material/ModeEditOutlineOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
@@ -655,20 +654,6 @@ export default function RecordPage({ onRecordChanged }: { onRecordChanged?: () =
 
   const navigate = useNavigate();
 
-  const [snackbar, setSnackbar] = useState<{
-    open: boolean;
-    message: string;
-    severity: 'success' | 'error';
-  }>({
-    open: false,
-    message: '',
-    severity: 'success',
-  });
-  const showSnackbar = (message: string, severity: 'success' | 'error' = 'success') => {
-    setSnackbar({ open: true, message, severity });
-  };
-  const handleSnackbarClose = () => setSnackbar((s) => ({ ...s, open: false }));
-
   const [savePopupOpen, setSavePopupOpen] = useState(false);
   const [savePopupLabel, setSavePopupLabel] = useState('');
 
@@ -754,7 +739,7 @@ export default function RecordPage({ onRecordChanged }: { onRecordChanged?: () =
       if (image) {
         const validationError = validateImageFile(image);
         if (validationError) {
-          showSnackbar(validationError, 'error');
+          toast.error(validationError);
           return;
         }
         uploaded = await uploadStudyLogImage(user.id, image);
@@ -796,7 +781,7 @@ export default function RecordPage({ onRecordChanged }: { onRecordChanged?: () =
     } catch (error) {
       console.error('保存エラー:', error);
       isSaveNavigatingRef.current = false;
-      showSnackbar('保存に失敗しました。時間をおいて再度お試しください。', 'error');
+      toast.error('保存に失敗しました。時間をおいて再度お試しください。');
     } finally {
       setIsSaving(false);
     }
@@ -971,17 +956,6 @@ export default function RecordPage({ onRecordChanged }: { onRecordChanged?: () =
               : '入力内容が保存されていません。\nこのページを離れると、入力内容が破棄されます。'
         }
       />
-
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={4000}
-        onClose={handleSnackbarClose}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert onClose={handleSnackbarClose} severity={snackbar.severity} sx={{ width: '100%' }}>
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
     </Box>
   );
 }

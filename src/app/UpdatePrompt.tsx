@@ -4,21 +4,29 @@
 // 定期的に更新を確認する。新しいService Workerは autoUpdate で自動的に有効になる（vite.config.ts）が、
 // 画面のコードは再読み込みするまで古いままなので、入力中の内容を勝手に失わせないよう、再読み込みはユーザーの操作で行う
 
-import { useEffect, useState } from 'react';
-import { Button, Snackbar } from '@mui/material';
+import { useEffect } from 'react';
+import { toast } from 'sonner';
 
 const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
-export default function UpdatePrompt() {
-  const [updated, setUpdated] = useState(false);
+// 再読み込みするまで出し続ける。id を固定して、何度切り替わっても1件だけにする
+function showUpdateNotification() {
+  toast.info('新しいバージョンがあります。', {
+    id: 'app-update',
+    duration: Infinity,
+    dismissible: false,
+    action: { label: '更新', onClick: () => window.location.reload() },
+  });
+}
 
+export default function UpdatePrompt() {
   useEffect(() => {
     const sw = navigator.serviceWorker;
     if (!sw) return;
     // 初回訪問でService Workerが制御を始めたときは、画面のコードは最新なので知らせない
     const hadController = Boolean(sw.controller);
     const onControllerChange = () => {
-      if (hadController) setUpdated(true);
+      if (hadController) showUpdateNotification();
     };
     sw.addEventListener('controllerchange', onControllerChange);
 
@@ -43,18 +51,5 @@ export default function UpdatePrompt() {
     };
   }, []);
 
-  return (
-    <Snackbar
-      open={updated}
-      anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      // モバイルでは画面下部のナビゲーションに重ならない位置に出す
-      sx={{ bottom: { xs: 80, md: 24 } }}
-      message="新しいバージョンがあります"
-      action={
-        <Button color="primary" size="small" onClick={() => window.location.reload()}>
-          更新
-        </Button>
-      }
-    />
-  );
+  return null;
 }

@@ -16,8 +16,6 @@ import {
   Divider,
   Tabs,
   Tab,
-  Snackbar,
-  Alert,
   Autocomplete,
   Dialog,
   DialogTitle,
@@ -27,6 +25,7 @@ import {
   useTheme,
   alpha,
 } from '@mui/material';
+import { toast } from 'sonner';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import SearchIcon from '@mui/icons-material/Search';
 import LibraryAddOutlinedIcon from '@mui/icons-material/LibraryAddOutlined';
@@ -121,21 +120,6 @@ export default function AddMaterialPage() {
     ({ currentLocation, nextLocation }) =>
       isDirty && !isAdding && currentLocation.pathname !== nextLocation.pathname,
   );
-
-  // Snackbar
-  const [snackbar, setSnackbar] = useState<{
-    open: boolean;
-    message: string;
-    severity: 'success' | 'error' | 'warning';
-  }>({
-    open: false,
-    message: '',
-    severity: 'error',
-  });
-  const showSnackbar = (message: string, severity: 'success' | 'error' | 'warning' = 'error') => {
-    setSnackbar({ open: true, message, severity });
-  };
-  const handleSnackbarClose = () => setSnackbar((s) => ({ ...s, open: false }));
 
   // ==========================================
   // ユーティリティ: カテゴリ名 → id（なければ INSERT）
@@ -247,11 +231,11 @@ export default function AddMaterialPage() {
       if (error) throw error;
 
       setPendingBook(null);
-      showSnackbar('教材を追加しました', 'success');
+      toast.success('教材を追加しました。');
       setTimeout(() => navigate('/materials'), 1500);
     } catch (error) {
       console.error('DB登録エラー:', error);
-      showSnackbar('登録に失敗しました。時間をおいて再度お試しください。');
+      toast.error('登録に失敗しました。時間をおいて再度お試しください。');
     } finally {
       setIsAdding(false);
     }
@@ -264,7 +248,7 @@ export default function AddMaterialPage() {
 
     const validationError = validateImageFile(file);
     if (validationError) {
-      showSnackbar(validationError, 'error');
+      toast.error(validationError);
       return;
     }
 
@@ -277,7 +261,7 @@ export default function AddMaterialPage() {
 
   const handleAddOriginal = async () => {
     if (!originalTitle.trim()) {
-      showSnackbar('教材のタイトルを入力してください。', 'warning');
+      toast.warning('教材のタイトルを入力してください。');
       return;
     }
 
@@ -295,7 +279,7 @@ export default function AddMaterialPage() {
       if (originalImage) {
         const validationError = validateImageFile(originalImage);
         if (validationError) {
-          showSnackbar(validationError, 'error');
+          toast.error(validationError);
           return;
         }
         const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 15)}.${safeImageExt(originalImage)}`;
@@ -325,10 +309,11 @@ export default function AddMaterialPage() {
       ]);
       if (error) throw error;
 
+      toast.success('教材を追加しました。');
       navigate('/materials');
     } catch (error) {
       console.error('オリジナル教材の登録エラー:', error);
-      showSnackbar('登録に失敗しました。時間をおいて再度お試しください。');
+      toast.error('登録に失敗しました。時間をおいて再度お試しください。');
     } finally {
       setIsAdding(false);
     }
@@ -895,17 +880,6 @@ export default function AddMaterialPage() {
         onCancel={() => blocker.reset?.()}
         message={'入力内容が保存されていません。\nこのページを離れると、入力内容が破棄されます。'}
       />
-
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={4000}
-        onClose={handleSnackbarClose}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert onClose={handleSnackbarClose} severity={snackbar.severity} sx={{ width: '100%' }}>
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
     </Box>
   );
 }

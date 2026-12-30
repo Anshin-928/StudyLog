@@ -9,6 +9,7 @@ import type { ColorModeContextType } from './contexts';
 import { createAppTheme } from './theme';
 import { router } from './router';
 import UpdatePrompt from './UpdatePrompt';
+import AppToaster from './AppToaster';
 
 const THEME_KEY = 'studylog-theme-mode';
 
@@ -44,6 +45,7 @@ export default function App() {
         <CssBaseline />
         <RouterProvider router={router} />
         <UpdatePrompt />
+        <AppToaster mode={mode} />
       </ThemeProvider>
     </ColorModeContext.Provider>
   );

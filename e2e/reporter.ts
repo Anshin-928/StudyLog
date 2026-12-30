@@ -16,6 +16,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   auth: '認証',
   follow: 'フォロー',
   landing: 'ランディングページ',
+  material: '教材',
   record: '記録',
   storage: '画像アップロード',
 };

@@ -1,4 +1,5 @@
 // 新しい版を公開したときの Service Worker と画面ファイルの扱いの検証
+// - 開いている間に新しい版の Service Worker に切り替わったら、再読み込みを促す通知を出すこと（src/app/UpdatePrompt.tsx）
 // - 以前の版が Supabase の API 応答を保存していた 'supabase-cache' を、新しい Service Worker が有効になったときと
 //   その後のページの読み込みのたび（public/sw-legacy-cache-cleanup.js）に削除すること
 //   （e2e の開発サーバーでは PWA の Service Worker は動かないため、このスクリプトを直接登録して確かめる）
@@ -8,6 +9,7 @@
 //   （src/lib/lazyWithReload.ts。本番では Vercel が存在しないチャンクに index.html を 200 で返すので、同じ応答で再現する）
 import type { Page } from '@playwright/test';
 import { test, expect } from '../../helpers/fixtures';
+import { notification } from '../../helpers/notification';
 
 const LEGACY_CACHE = 'supabase-cache';
 const AUTH_PAGE_MODULE = '**/src/features/auth/AuthPage.tsx*';
@@ -48,28 +50,115 @@ function countDocumentLoads(page: Page) {
   return counter;
 }
 
+// テスト用の Service Worker。本番の PWA（vite.config.ts の autoUpdate）と同じく、インストールしたらすぐ有効になり、
+// 開いているタブの制御を引き継ぐ。URL ごとに中身を変え、別の URL を登録すると新しい版として扱われるようにする
+const UPDATE_TEST_SW = '/e2e-update-test-sw.js';
+
+async function serveUpdateTestServiceWorker(page: Page) {
+  await page.context().route(`**${UPDATE_TEST_SW}*`, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/javascript',
+      body: [
+        `// ${route.request().url()}`,
+        "self.addEventListener('install', () => self.skipWaiting());",
+        "self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));",
+      ].join('\n'),
+    }),
+  );
+}
+
+// Service Worker を登録し、有効になるまで待つ
+function registerServiceWorker(page: Page, scriptUrl: string) {
+  return page.evaluate(async (url) => {
+    const registration = await navigator.serviceWorker.register(url);
+    // activate の処理（waitUntil）が終わると activated になる。ready は有効化の途中で解決するので使わない。
+    // インストールや有効化に失敗したら redundant になるので、待ち続けずに失敗させる
+    const worker = registration.installing ?? registration.waiting ?? registration.active;
+    if (!worker) throw new Error('Service Worker を登録できませんでした');
+    if (worker.state === 'activated') return;
+    await new Promise<void>((resolve, reject) => {
+      worker.addEventListener('statechange', () => {
+        if (worker.state === 'activated') resolve();
+        if (worker.state === 'redundant')
+          reject(new Error('Service Worker のインストールか有効化に失敗しました'));
+      });
+    });
+  }, scriptUrl);
+}
+
+function unregisterServiceWorkers(page: Page) {
+  return page.evaluate(async () => {
+    await Promise.all(
+      (await navigator.serviceWorker.getRegistrations()).map((registration) =>
+        registration.unregister(),
+      ),
+    );
+  });
+}
+
 test.describe('新しい版の公開', () => {
+  test('開いている間に新しい版の Service Worker に切り替わると、更新を知らせ、「更新」で読み込み直す', async ({
+    page,
+  }) => {
+    await serveUpdateTestServiceWorker(page);
+    await page.goto('/login');
+    await registerServiceWorker(page, `${UPDATE_TEST_SW}?v=1`);
+
+    try {
+      // 初めて制御を始めたときは知らせないので、制御された状態で開き直してから新しい版を公開する
+      await page.reload();
+      await expect(page.getByLabel('メールアドレスを入力')).toBeVisible();
+      expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+      await registerServiceWorker(page, `${UPDATE_TEST_SW}?v=2`);
+
+      await expect(notification(page)).toContainText('新しいバージョンがあります');
+      const documentLoads = countDocumentLoads(page);
+      await notification(page).getByRole('button', { name: '更新' }).click();
+
+      await expect.poll(() => documentLoads.value).toBe(1);
+      await expect(page.getByLabel('メールアドレスを入力')).toBeVisible();
+      await expect(page.getByText('新しいバージョンがあります')).toHaveCount(0);
+    } finally {
+      await unregisterServiceWorkers(page);
+    }
+  });
+
+  // この通知は「更新」を押すまで消えないので、重なると入力中の内容を失わずにヘッダーを操作できなくなる
+  test('スマホの画面幅では、更新の通知が出ていてもヘッダーのプロフィールを開ける', async ({
+    loggedInPage: page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await serveUpdateTestServiceWorker(page);
+    await registerServiceWorker(page, `${UPDATE_TEST_SW}?v=1`);
+
+    try {
+      await page.reload();
+      // ヘッダーのリンクはプロフィールへの1つだけ
+      const profileLink = page.getByRole('banner').getByRole('link');
+      await expect(profileLink).toBeVisible();
+      expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+      await registerServiceWorker(page, `${UPDATE_TEST_SW}?v=2`);
+      await expect(notification(page)).toContainText('新しいバージョンがあります');
+      // 通知は画面の外から動いてくるので、止まって押せる状態になるまで待つ（trial は実際には押さない）
+      await notification(page).getByRole('button', { name: '更新' }).click({ trial: true });
+
+      await profileLink.click({ timeout: 5_000 });
+
+      await expect(page).toHaveURL(/\/profile$/);
+      await expect(notification(page)).toContainText('新しいバージョンがあります');
+    } finally {
+      await unregisterServiceWorkers(page);
+    }
+  });
+
   test('新しい Service Worker が有効になると、以前の API 応答のキャッシュを削除する', async ({
     page,
   }) => {
     await page.goto('/login');
     await putLegacyCache(page);
 
-    await page.evaluate(async () => {
-      const registration = await navigator.serviceWorker.register('/sw-legacy-cache-cleanup.js');
-      // activate の処理（waitUntil）が終わると activated になる。ready は有効化の途中で解決するので使わない。
-      // インストールや有効化に失敗したら redundant になるので、待ち続けずに失敗させる
-      const worker = registration.installing ?? registration.waiting ?? registration.active;
-      if (!worker) throw new Error('Service Worker を登録できませんでした');
-      if (worker.state === 'activated') return;
-      await new Promise<void>((resolve, reject) => {
-        worker.addEventListener('statechange', () => {
-          if (worker.state === 'activated') resolve();
-          if (worker.state === 'redundant')
-            reject(new Error('Service Worker のインストールか有効化に失敗しました'));
-        });
-      });
-    });
+    await registerServiceWorker(page, '/sw-legacy-cache-cleanup.js');
 
     try {
       expect(await hasLegacyCache(page)).toBe(false);
@@ -80,13 +169,7 @@ test.describe('新しい版の公開', () => {
       expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
       await expect.poll(() => hasLegacyCache(page)).toBe(false);
     } finally {
-      await page.evaluate(async () => {
-        await Promise.all(
-          (await navigator.serviceWorker.getRegistrations()).map((registration) =>
-            registration.unregister(),
-          ),
-        );
-      });
+      await unregisterServiceWorkers(page);
     }
   });
 

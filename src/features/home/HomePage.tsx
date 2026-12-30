@@ -11,14 +11,13 @@ import {
   useTheme,
   alpha,
   IconButton,
-  Snackbar,
-  Alert,
 } from '@mui/material';
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
 import OutlinedFlagOutlinedIcon from '@mui/icons-material/OutlinedFlagOutlined';
 import CloseIcon from '@mui/icons-material/Close';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { supabase, getSessionUser } from '../../lib/supabase';
 import { removeStudyLogImageByUrl } from '../record/studyLogImages';
 import { goalCategoryLabel } from '../../constants/goalGroups';
@@ -99,21 +98,6 @@ export default function HomePage({ onRecordChanged }: { onRecordChanged?: () => 
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [editEntry, setEditEntry] = useState<EditableEntry | null>(null);
   const [likersLogId, setLikersLogId] = useState<string | null>(null);
-  const [snackbar, setSnackbar] = useState<{
-    open: boolean;
-    message: string;
-    severity: 'error' | 'success';
-    key: number;
-  }>({
-    open: false,
-    message: '',
-    severity: 'error',
-    key: 0,
-  });
-  // 表示中に次のメッセージを出しても自動で閉じるまでの時間が引き継がれないよう、key を変えて作り直す
-  const showSnackbar = (message: string, severity: 'error' | 'success' = 'error') =>
-    setSnackbar((s) => ({ open: true, message, severity, key: s.key + 1 }));
-  const handleSnackbarClose = () => setSnackbar((s) => ({ ...s, open: false }));
 
   const mapLogs = useCallback(
     (
@@ -284,7 +268,7 @@ export default function HomePage({ onRecordChanged }: { onRecordChanged?: () => 
   const handleRecordNotFound = () => {
     handleRefresh();
     onRecordChanged?.();
-    showSnackbar('記録が見つかりませんでした。すでに削除されている可能性があります。');
+    toast.error('記録が見つかりませんでした。すでに削除されている可能性があります。');
   };
 
   const handleDelete = async () => {
@@ -308,12 +292,12 @@ export default function HomePage({ onRecordChanged }: { onRecordChanged?: () => 
       removeStudyLogImageByUrl(data[0].image_url);
     } catch (e) {
       console.error(e);
-      showSnackbar('削除に失敗しました。時間をおいて再度お試しください。');
+      toast.error('削除に失敗しました。時間をおいて再度お試しください。');
       return;
     }
     handleRefresh();
     onRecordChanged?.();
-    showSnackbar('記録を削除しました', 'success');
+    toast.success('記録を削除しました。');
   };
 
   useEffect(() => {
@@ -549,7 +533,7 @@ export default function HomePage({ onRecordChanged }: { onRecordChanged?: () => 
             handleRefresh();
             // 日付を変えるとストリークも変わることがあるので取り直す
             onRecordChanged?.();
-            showSnackbar('記録を更新しました', 'success');
+            toast.success('記録を更新しました。');
           }}
           onNotFound={() => {
             setEditEntry(null);
@@ -557,18 +541,6 @@ export default function HomePage({ onRecordChanged }: { onRecordChanged?: () => 
           }}
         />
       )}
-
-      <Snackbar
-        key={snackbar.key}
-        open={snackbar.open}
-        autoHideDuration={4000}
-        onClose={handleSnackbarClose}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert onClose={handleSnackbarClose} severity={snackbar.severity} sx={{ width: '100%' }}>
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
     </Box>
   );
 }

@@ -12,10 +12,9 @@ import {
   Typography,
   CircularProgress,
   Autocomplete,
-  Snackbar,
-  Alert,
-  useTheme, // 🌟 useTheme を追加
+  useTheme,
 } from '@mui/material';
+import { toast } from 'sonner';
 import LibraryAddOutlinedIcon from '@mui/icons-material/LibraryAddOutlined';
 import { supabase, getSessionUser } from '../../../lib/supabase';
 import { validateImageFile, safeImageExt } from '../../../lib/imageValidation';
@@ -50,20 +49,6 @@ export default function MaterialEditDialog({
   const [isSaving, setIsSaving] = useState(false);
 
   const [categoryOptions, setCategoryOptions] = useState<CategoryOption[]>([]);
-
-  const [snackbar, setSnackbar] = useState<{
-    open: boolean;
-    message: string;
-    severity: 'error' | 'warning';
-  }>({
-    open: false,
-    message: '',
-    severity: 'error',
-  });
-  const showSnackbar = (message: string, severity: 'error' | 'warning' = 'error') => {
-    setSnackbar({ open: true, message, severity });
-  };
-  const handleSnackbarClose = () => setSnackbar((s) => ({ ...s, open: false }));
 
   useEffect(() => {
     if (!open || !materialId) return;
@@ -119,7 +104,7 @@ export default function MaterialEditDialog({
       }
     } catch (error) {
       console.error('データ取得エラー:', error);
-      showSnackbar('データの読み込みに失敗しました。');
+      toast.error('データの読み込みに失敗しました。');
     } finally {
       setIsLoading(false);
     }
@@ -130,7 +115,7 @@ export default function MaterialEditDialog({
       const file = e.target.files[0];
       const validationError = validateImageFile(file);
       if (validationError) {
-        showSnackbar(validationError);
+        toast.error(validationError);
         e.target.value = '';
         return;
       }
@@ -147,7 +132,7 @@ export default function MaterialEditDialog({
   const handleSave = async () => {
     if (!materialId) return;
     if (!title.trim()) {
-      showSnackbar('教材名を入力してください。', 'warning');
+      toast.warning('教材名を入力してください。');
       return;
     }
 
@@ -189,7 +174,7 @@ export default function MaterialEditDialog({
       if (uploadedImage) {
         const validationError = validateImageFile(uploadedImage);
         if (validationError) {
-          showSnackbar(validationError);
+          toast.error(validationError);
           return;
         }
         const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 15)}.${safeImageExt(uploadedImage)}`;
@@ -221,7 +206,7 @@ export default function MaterialEditDialog({
       onClose();
     } catch (error) {
       console.error('保存エラー:', error);
-      showSnackbar('保存に失敗しました。時間をおいて再度お試しください。');
+      toast.error('保存に失敗しました。時間をおいて再度お試しください。');
     } finally {
       setIsSaving(false);
     }
@@ -472,17 +457,6 @@ export default function MaterialEditDialog({
           </Button>
         </DialogActions>
       </Dialog>
-
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={4000}
-        onClose={handleSnackbarClose}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert onClose={handleSnackbarClose} severity={snackbar.severity} sx={{ width: '100%' }}>
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
     </>
   );
 }

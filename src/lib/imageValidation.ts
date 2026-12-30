@@ -16,10 +16,10 @@ export const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024;
  */
 export function validateImageFile(file: File): string | null {
   if (!(file.type in MIME_TO_EXT)) {
-    return 'JPG・PNG・WebP・GIF形式のみ対応しています';
+    return 'JPG・PNG・WebP・GIF形式のみ対応しています。';
   }
   if (file.size > MAX_IMAGE_SIZE_BYTES) {
-    return 'ファイルサイズは10MB以下にしてください';
+    return 'ファイルサイズは10MB以下にしてください。';
   }
   return null;
 }
