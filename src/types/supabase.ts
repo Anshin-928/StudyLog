@@ -361,6 +361,7 @@ export type Database = {
     }
     Functions: {
       delete_user: { Args: never; Returns: undefined }
+      replace_my_goals: { Args: { goals: Json }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never
