@@ -244,6 +244,29 @@ export function formatTrendPeriodRange(
 }
 
 // ==========================================
+// レポートの最初の画面用（推移・割合・ランキング）
+// ==========================================
+/**
+ * 表示する7日間の日付を返す。直近7日間に記録（学習時間のないものも含む）があれば今日まで、
+ * なければ最後の記録の翌日まで。久しぶりに開いたときに、前回どこまでやったかがわかるようにするため
+ */
+export function getSummaryDates(logs: LogEntry[]): string[] {
+  const now = Date.now();
+  const studiedDates = logs
+    .filter((l) => new Date(l.studyDatetime).getTime() <= now)
+    .map((l) => toLocalDate(l.studyDatetime))
+    .sort();
+  const lastDate = studiedDates[studiedDates.length - 1];
+
+  const recentDates = getTrendPeriodInfo('day', 0).dates;
+  if (!lastDate || lastDate >= recentDates[0]) return recentDates;
+
+  const [y, m, d] = lastDate.split('-').map(Number);
+  // 最後の記録の翌日（記録のない日）を右端に置き、そこで記録が途切れていることを伝える
+  return Array.from({ length: 7 }, (_, i) => dateObjToStr(new Date(y, m - 1, d - 5 + i)));
+}
+
+// ==========================================
 // データ加工
 // ==========================================
 export function buildPieData(logs: LogEntry[], chartColors: string[]): PieItem[] {

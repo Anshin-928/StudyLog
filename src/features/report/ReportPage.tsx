@@ -20,7 +20,6 @@ import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import { Tooltip as RechartsTooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { useStudyLogs } from './useStudyLogs';
 import {
-  type Period,
   type LogEntry,
   type PieItem,
   formatDuration,
@@ -30,9 +29,8 @@ import {
   toLocalDate,
   shortDate,
   thisMonthStart,
-  getPeriodStart,
   getDow,
-  getTrendPeriodInfo,
+  getSummaryDates,
   buildPieData,
 } from './reportUtils';
 import TrendDetailsView from './TrendDetailsView';
@@ -41,7 +39,15 @@ import PieDetailsView, { CustomPieTooltip } from './PieDetailsView';
 // ==========================================
 // 教材別ランキング
 // ==========================================
-function MaterialRanking({ pieData, total }: { pieData: PieItem[]; total: number }) {
+function MaterialRanking({
+  pieData,
+  total,
+  emptyMessage,
+}: {
+  pieData: PieItem[];
+  total: number;
+  emptyMessage: string;
+}) {
   if (pieData.length === 0) {
     return (
       <Box
@@ -54,7 +60,7 @@ function MaterialRanking({ pieData, total }: { pieData: PieItem[]; total: number
         }}
       >
         <MenuBookOutlinedIcon sx={{ fontSize: 48, mb: 1 }} />
-        <Typography variant="body2">この期間の記録はありません</Typography>
+        <Typography variant="body2">{emptyMessage}</Typography>
       </Box>
     );
   }
@@ -236,16 +242,18 @@ function PieLegend({ pieData, total }: { pieData: PieItem[]; total: number }) {
 export default function ReportPage() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-  const period: Period = '7d';
   const { allLogs, isLoading } = useStudyLogs();
   const [isTrendDialogOpen, setIsTrendDialogOpen] = useState(false);
   const [isPieDialogOpen, setIsPieDialogOpen] = useState(false);
+
+  // 推移・割合・ランキングに表示する7日間
+  const summaryDates = useMemo(() => getSummaryDates(allLogs), [allLogs]);
 
   // allLogs を 1回のループで periodLogs・今日/今月/総計を同時集計
   const { todayMinutes, thisMonthMinutes, grandTotalMinutes, periodLogs } = useMemo(() => {
     const today = todayStr();
     const monthStart = thisMonthStart();
-    const periodStart = getPeriodStart(period);
+    const summaryDatesSet = new Set(summaryDates);
 
     let todayMinutes = 0;
     let thisMonthMinutes = 0;
@@ -258,11 +266,11 @@ export default function ReportPage() {
       grandTotalMinutes += mins;
       if (d >= monthStart) thisMonthMinutes += mins;
       if (d === today) todayMinutes += mins;
-      if (d >= periodStart) periodLogs.push(l);
+      if (summaryDatesSet.has(d)) periodLogs.push(l);
     }
 
     return { todayMinutes, thisMonthMinutes, grandTotalMinutes, periodLogs };
-  }, [allLogs, period]);
+  }, [allLogs, summaryDates]);
 
   // periodLogs から pieData・合計・pieDataWithTotal を一括生成
   const { pieData, periodTotalMinutes, pieDataWithTotal } = useMemo(() => {
@@ -273,9 +281,11 @@ export default function ReportPage() {
     return { pieData, periodTotalMinutes, pieDataWithTotal };
   }, [periodLogs, theme.palette.chart]);
 
-  const currentMonth = new Date().getMonth() + 1;
+  // グラフは学習時間の集計なので、ページ数だけの記録などは出ない。記録そのものがないときと区別して伝える
+  const emptyMessage =
+    periodLogs.length > 0 ? 'この期間の学習時間の記録はありません' : 'この期間の記録はありません';
 
-  const { dates: summaryDates } = useMemo(() => getTrendPeriodInfo('day', 0), []);
+  const currentMonth = new Date().getMonth() + 1;
 
   // summaryBarData: 事前に日付別グルーピング (O(n)) で O(n²) → O(n) へ改善
   const { summaryBarData, summaryMaterials, summaryBarMax, summaryYTicks } = useMemo(() => {
@@ -492,7 +502,7 @@ export default function ReportPage() {
                   }}
                 >
                   <BarChartOutlinedIcon sx={{ fontSize: 56, mb: 1 }} />
-                  <Typography variant="body2">この期間の記録はありません</Typography>
+                  <Typography variant="body2">{emptyMessage}</Typography>
                 </Box>
               ) : (
                 (() => {
@@ -741,7 +751,7 @@ export default function ReportPage() {
                     }}
                   >
                     <MenuBookOutlinedIcon sx={{ fontSize: 56, mb: 1 }} />
-                    <Typography variant="body2">この期間の記録はありません</Typography>
+                    <Typography variant="body2">{emptyMessage}</Typography>
                   </Box>
                 ) : (
                   <Box
@@ -781,7 +791,7 @@ export default function ReportPage() {
                         height={200}
                         style={{ position: 'relative', zIndex: 1 }}
                       >
-                        <PieChart key={period}>
+                        <PieChart>
                           <Pie
                             data={pieDataWithTotal}
                             cx="50%"
@@ -827,7 +837,11 @@ export default function ReportPage() {
                 >
                   教材ランキング
                 </Typography>
-                <MaterialRanking pieData={pieData} total={periodTotalMinutes} />
+                <MaterialRanking
+                  pieData={pieData}
+                  total={periodTotalMinutes}
+                  emptyMessage={emptyMessage}
+                />
               </Box>
             </Box>
           </Box>

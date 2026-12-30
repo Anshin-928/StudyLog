@@ -20,7 +20,9 @@ const CATEGORY_LABELS: Record<string, string> = {
   material: '教材',
   profile: 'プロフィール',
   record: '記録',
+  report: 'レポート',
   storage: '画像アップロード',
+  streak: '連続学習日数',
 };
 
 // 区切りや省略記号に「›」「…」を使うと、曖昧幅の文字を全角で描く設定のターミナルで列がずれるためASCIIにする

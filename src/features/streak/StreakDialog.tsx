@@ -25,6 +25,7 @@ import EventRoundedIcon from '@mui/icons-material/EventRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import CalendarTodayRoundedIcon from '@mui/icons-material/CalendarTodayRounded';
 import { supabase, getSessionUser } from '../../lib/supabase';
+import { fetchStudyDatetimes } from './fetchStudyDatetimes';
 
 interface StreakDialogProps {
   open: boolean;
@@ -325,7 +326,7 @@ export default function StreakDialog({ open, onClose }: StreakDialogProps) {
       if (!user) return;
 
       const [logsRes, eventsRes] = await Promise.all([
-        supabase.from('study_logs').select('study_datetime').eq('user_id', user.id),
+        fetchStudyDatetimes(user.id),
         supabase
           .from('exam_events')
           .select('id, name, event_date')
@@ -334,7 +335,7 @@ export default function StreakDialog({ open, onClose }: StreakDialogProps) {
       ]);
 
       if (logsRes.data) {
-        setStudyDates(new Set(logsRes.data.map((r: any) => toLocalDateStr(r.study_datetime))));
+        setStudyDates(new Set(logsRes.data.map((r) => toLocalDateStr(r.study_datetime))));
       }
       if (eventsRes.data) {
         setExamEvents(eventsRes.data);

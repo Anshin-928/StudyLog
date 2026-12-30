@@ -9,6 +9,7 @@ import {
   formatDatetime,
   formatDuration,
   formatExactTime,
+  isFutureDatetime,
   nowDatetimeLocal,
 } from './datetimeUtils';
 
@@ -85,6 +86,24 @@ describe('現在時刻を使う関数', () => {
     vi.setSystemTime(new Date('2026-10-23T23:30:00Z'));
 
     expect(nowDatetimeLocal()).toBe('2026-10-24T08:30');
+  });
+
+  test('isFutureDatetime は現在より1分でも後の日時を未来とみなす', () => {
+    vi.setSystemTime(new Date('2026-10-24T08:30:20+09:00'));
+
+    expect(isFutureDatetime('2026-10-24T08:31')).toBe(true);
+  });
+
+  test('isFutureDatetime は現在と同じ分を未来とみなさない', () => {
+    vi.setSystemTime(new Date('2026-10-24T08:30:00+09:00'));
+
+    expect(isFutureDatetime('2026-10-24T08:30')).toBe(false);
+  });
+
+  test('isFutureDatetime は日付が未入力なら未来とみなさない', () => {
+    vi.setSystemTime(new Date('2026-10-24T08:30:00+09:00'));
+
+    expect(isFutureDatetime('T10:00')).toBe(false);
   });
 
   test('daysAgo(0) は日本時間の今日になる', () => {

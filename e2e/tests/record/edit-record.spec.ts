@@ -15,6 +15,7 @@ import {
   studyLogImageExists,
   studyLogImagePathFromPublicUrl,
 } from '../../helpers/studyLogImage';
+import { jstDateInput, jstNoonDaysAgo } from '../../helpers/date';
 import { notification } from '../../helpers/notification';
 import { chooseTimelineItemMenu, timelineItem } from '../../helpers/timeline';
 
@@ -234,5 +235,30 @@ test.describe('記録の編集', () => {
     await expect(timelineItem(page, keptMemo)).toBeVisible();
     // アップロードされた画像は、0件更新と分かった後に完了を待たずに消される
     await expect.poll(() => studyLogImageExists(newPath)).toBe(false);
+  });
+
+  test('日付・時刻の選択で、未来の日時は決定できない', async ({ loggedInPage: page, testUser }) => {
+    const memo = `日時を変更する記録のメモ ${testUser.id}`;
+    await createStudyLog(testUser.id, { memo });
+
+    await page.goto('/home');
+    await chooseTimelineItemMenu(page, memo, '編集');
+    await page
+      .getByRole('dialog', { name: '記録の編集' })
+      .getByText(/^\d+年\d+月\d+日 \d+:\d+$/)
+      .click();
+
+    const dateDialog = page.getByRole('dialog', { name: '日付・時刻を選択' });
+    const confirm = dateDialog.getByRole('button', { name: '決定' });
+    await dateDialog.getByLabel('日付', { exact: true }).fill(jstDateInput(jstNoonDaysAgo(-1)));
+
+    await expect(dateDialog.getByRole('alert')).toHaveText('未来の日時は選択できません');
+    await expect(confirm).toBeDisabled();
+
+    // 過去の日付に直せば決定できる
+    await dateDialog.getByRole('button', { name: '昨日' }).click();
+    await expect(dateDialog.getByRole('alert')).toHaveCount(0);
+    await confirm.click();
+    await expect(dateDialog).toBeHidden();
   });
 });

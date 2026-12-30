@@ -56,6 +56,11 @@ export function combineDatetime(date: string, time: string): string {
   return `${date}T${time}`;
 }
 
+/** datetime-local 形式の日時が現在より後か（日付・時刻が未入力などで日時として読めないときは false） */
+export function isFutureDatetime(dt: string): boolean {
+  return new Date(dt).getTime() > Date.now();
+}
+
 /** n日前の日付をローカルタイムの YYYY-MM-DD で返す */
 export function daysAgo(n: number): string {
   const d = new Date();

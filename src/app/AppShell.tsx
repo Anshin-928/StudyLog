@@ -28,6 +28,7 @@ import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 
 import { supabase, getSessionUser } from '../lib/supabase';
 import { calcStreakFromDates } from '../features/streak/streak';
+import { fetchStudyDatetimes } from '../features/streak/fetchStudyDatetimes';
 import defaultAvatar from '../assets/defaultAvatar.webp';
 import Sidebar from './Sidebar';
 import StreakDialog from '../features/streak/StreakDialog';
@@ -142,10 +143,7 @@ export default function AppShell() {
   const fetchStreak = useCallback(async () => {
     const user = await getSessionUser();
     if (!user) return;
-    const { data } = await supabase
-      .from('study_logs')
-      .select('study_datetime')
-      .eq('user_id', user.id);
+    const { data } = await fetchStudyDatetimes(user.id);
     if (data) {
       const isoDates = data.map((d: { study_datetime: string }) => d.study_datetime);
       setStreak(calcStreakFromDates(isoDates));

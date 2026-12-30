@@ -10,6 +10,7 @@ import {
   getDow,
   getPeriodInfo,
   getPeriodStart,
+  getSummaryDates,
   getTrendPeriodInfo,
   getWeekSunday,
   shortDate,
@@ -193,6 +194,78 @@ describe('getTrendPeriodInfo', () => {
     const info = getTrendPeriodInfo('month', 0);
 
     expect([info.startDate, info.endDate]).toEqual(['2026-04', '2026-10']);
+  });
+});
+
+describe('getSummaryDates', () => {
+  test('直近7日間に記録がなければ、最後の記録の翌日までの7日間を返す', () => {
+    setNow('2026-12-30T12:00:00');
+
+    const dates = getSummaryDates([
+      log({ studyDatetime: '2026-11-18T10:00:00+09:00' }),
+      log({ studyDatetime: '2026-11-20T10:00:00+09:00' }),
+    ]);
+
+    expect(dates).toEqual([
+      '2026-11-15',
+      '2026-11-16',
+      '2026-11-17',
+      '2026-11-18',
+      '2026-11-19',
+      '2026-11-20',
+      '2026-11-21',
+    ]);
+  });
+
+  test('直近7日間の初日に記録があれば、今日までの7日間を返す', () => {
+    setNow('2026-12-30T12:00:00');
+
+    const dates = getSummaryDates([log({ studyDatetime: '2026-12-24T00:00:00+09:00' })]);
+
+    expect(dates[0]).toBe('2026-12-24');
+    expect(dates[6]).toBe('2026-12-30');
+  });
+
+  test('最後の記録が直近7日間の前日なら、その翌日までの7日間を返す（年またぎ）', () => {
+    // 日本時間では 1/8 の朝（UTC では 1/7）。直近7日間は 1/2 からで、記録は日本時間の 1/1
+    setNow('2027-01-08T08:30:00');
+
+    const dates = getSummaryDates([log({ studyDatetime: '2026-12-31T15:30:00Z' })]);
+
+    expect(dates[0]).toBe('2026-12-27');
+    expect(dates[6]).toBe('2027-01-02');
+  });
+
+  test('学習時間のない記録も、最後の記録として数える', () => {
+    setNow('2026-12-30T12:00:00');
+
+    const dates = getSummaryDates([
+      log({ studyDatetime: '2026-11-10T10:00:00+09:00' }),
+      log({ studyDatetime: '2026-11-20T10:00:00+09:00', durationMinutes: null }),
+    ]);
+
+    expect(dates[6]).toBe('2026-11-21');
+  });
+
+  test('未来の日時の記録は、最後の記録とみなさない', () => {
+    setNow('2026-12-30T12:00:00');
+
+    const dates = getSummaryDates([
+      log({ studyDatetime: '2026-11-20T10:00:00+09:00' }),
+      log({ studyDatetime: '2026-12-30T12:01:00+09:00' }),
+    ]);
+
+    expect(dates[0]).toBe('2026-11-15');
+    expect(dates[6]).toBe('2026-11-21');
+  });
+
+  test('記録が1件もなければ、今日までの7日間を返す', () => {
+    setNow('2026-12-30T12:00:00');
+
+    const dates = getSummaryDates([]);
+
+    expect(dates[0]).toBe('2026-12-24');
+    expect(dates[6]).toBe('2026-12-30');
   });
 });
 

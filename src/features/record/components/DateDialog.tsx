@@ -21,6 +21,7 @@ import {
   combineDatetime,
   daysAgo,
   formatDateLabel,
+  isFutureDatetime,
 } from '../../../lib/datetimeUtils';
 
 export default function DateDialog({
@@ -49,6 +50,8 @@ export default function DateDialog({
     { label: '今日', value: daysAgo(0) },
     { label: '昨日', value: daysAgo(1) },
   ];
+
+  const isFuture = isFutureDatetime(combineDatetime(localDate, localTime));
 
   const handleConfirm = () => {
     onChange(combineDatetime(localDate, localTime));
@@ -123,6 +126,9 @@ export default function DateDialog({
           size="small"
           slotProps={{
             htmlInput: {
+              'aria-label': '日付',
+              // カレンダーで明日以降を選べないようにする
+              max: daysAgo(0),
               style: { fontSize: '16px', fontWeight: 'bold', color: theme.palette.text.primary },
             },
           }}
@@ -158,6 +164,7 @@ export default function DateDialog({
             size="small"
             slotProps={{
               htmlInput: {
+                'aria-label': '時刻',
                 step: 60,
                 style: { fontSize: '16px', fontWeight: 'bold', color: theme.palette.text.primary },
               },
@@ -189,6 +196,16 @@ export default function DateDialog({
           </Button>
         </Box>
 
+        {isFuture && (
+          <Typography
+            role="alert"
+            variant="caption"
+            sx={{ color: 'error.main', fontWeight: 'bold', display: 'block', mt: 1, pl: 0.5 }}
+          >
+            未来の日時は選択できません
+          </Typography>
+        )}
+
         {localDate && localTime && (
           <Box
             sx={{
@@ -211,6 +228,7 @@ export default function DateDialog({
         </Button>
         <Button
           onClick={handleConfirm}
+          disabled={isFuture}
           variant="contained"
           disableElevation
           sx={{ borderRadius: '8px', fontWeight: 'bold', px: 3 }}

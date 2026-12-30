@@ -43,6 +43,24 @@ export async function createStudyLog(userId: string, input: StudyLogInput): Prom
   return data.id;
 }
 
+// 同じ日時の記録をまとめて作成する（1回に取得できる件数の上限を超えたときの確認用）
+export async function createManyStudyLogs(
+  userId: string,
+  count: number,
+  studyDatetime: Date,
+): Promise<void> {
+  const admin = getAdmin();
+  const { error } = await admin.from('study_logs').insert(
+    Array.from({ length: count }, (_, i) => ({
+      user_id: userId,
+      study_datetime: studyDatetime.toISOString(),
+      duration_minutes: 1,
+      memo: `大量の記録 ${i}`,
+    })),
+  );
+  if (error) throw new Error(`記録の一括作成に失敗しました: ${error.message}`);
+}
+
 // 記録をDBから直接削除する（画面を開いた後に別の端末で消された状況を作る）
 export async function deleteStudyLog(id: string): Promise<void> {
   const admin = getAdmin();
