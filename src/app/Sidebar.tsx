@@ -37,6 +37,8 @@ const mainMenus: SidebarItem[] = [
 
 const closedDrawerWidth = 72;
 const openDrawerWidth = 250;
+// サイドバーの幅と、中のメニューの余白・角丸を同じ時間で変える（ずれるとメニューの背景が逆方向に飛んで見える）
+const toggleDuration = '0.2s';
 
 interface SidebarProps {
   isSidebarOpen: boolean;
@@ -63,10 +65,10 @@ export default function Sidebar({ isSidebarOpen }: SidebarProps) {
         flexShrink: 0,
         whiteSpace: 'nowrap',
         boxSizing: 'border-box',
-        transition: 'width 0.2s',
+        transition: `width ${toggleDuration}`,
         '& .MuiDrawer-paper': {
           width: isSidebarOpen ? openDrawerWidth : closedDrawerWidth,
-          transition: 'width 0.2s',
+          transition: `width ${toggleDuration}`,
           overflowX: 'hidden',
           backgroundColor: theme.palette.background.default,
           borderRight: 'none',
@@ -90,6 +92,7 @@ export default function Sidebar({ isSidebarOpen }: SidebarProps) {
                   mr: isSidebarOpen ? 2 : 1,
                   px: 0,
                   borderRadius: isSidebarOpen ? '0 24px 24px 0' : '24px',
+                  transition: `margin ${toggleDuration}, border-radius ${toggleDuration}, background-color 0.15s`,
                   '&.Mui-selected': {
                     backgroundColor: selectedBg,
                     '&:hover': { backgroundColor: selectedBg },
@@ -101,6 +104,7 @@ export default function Sidebar({ isSidebarOpen }: SidebarProps) {
                     minWidth: 0,
                     ml: isSidebarOpen ? '24px' : '16px',
                     mr: '16px',
+                    transition: `margin ${toggleDuration}`,
                     justifyContent: 'center',
                     color: isSelected ? theme.palette.primary.main : 'inherit',
                   }}

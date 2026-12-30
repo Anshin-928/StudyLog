@@ -7,7 +7,6 @@ import {
   TextField,
   Button,
   Chip,
-  Tabs,
   Tab,
   IconButton,
   Divider,
@@ -18,6 +17,7 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
+import FullWidthTabs from '../../components/FullWidthTabs';
 import { toast } from 'sonner';
 import ModeEditOutlineOutlinedIcon from '@mui/icons-material/ModeEditOutlineOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
@@ -835,10 +835,9 @@ export default function RecordPage({ onRecordChanged }: { onRecordChanged?: () =
       </Box>
 
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: isMobile ? 0 : 4 }}>
-        <Tabs
+        <FullWidthTabs
           value={tabIndex}
           onChange={handleTabChange}
-          variant="fullWidth"
           sx={{ '& .MuiTab-root': { color: 'text.secondary' } }}
         >
           <Tab
@@ -863,7 +862,7 @@ export default function RecordPage({ onRecordChanged }: { onRecordChanged?: () =
               whiteSpace: 'nowrap',
             }}
           />
-        </Tabs>
+        </FullWidthTabs>
       </Box>
 
       <Box sx={{ flexGrow: 1, overflowY: 'auto', pb: isMobile ? 0 : 3, px: isMobile ? 0 : 1 }}>

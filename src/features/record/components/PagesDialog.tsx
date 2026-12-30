@@ -7,7 +7,6 @@ import {
   Typography,
   TextField,
   Button,
-  Tabs,
   Tab,
   Dialog,
   DialogTitle,
@@ -15,6 +14,7 @@ import {
   DialogActions,
   useTheme,
 } from '@mui/material';
+import FullWidthTabs from '../../../components/FullWidthTabs';
 import type { PagesData } from '../../../types/record';
 
 /** セルに表示する学習量ラベル（未入力なら undefined） */
@@ -94,10 +94,9 @@ export default function PagesDialog({
         学習量を入力
       </DialogTitle>
       <DialogContent>
-        <Tabs
+        <FullWidthTabs
           value={tabIndex}
           onChange={(_, v) => setTabIndex(v)}
-          variant="fullWidth"
           sx={{
             mb: 2,
             minHeight: '36px',
@@ -106,7 +105,7 @@ export default function PagesDialog({
         >
           <Tab label="合計" sx={{ fontWeight: 'bold', fontSize: '13px' }} />
           <Tab label="範囲" sx={{ fontWeight: 'bold', fontSize: '13px' }} />
-        </Tabs>
+        </FullWidthTabs>
 
         {tabIndex === 0 && (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mt: 1 }}>

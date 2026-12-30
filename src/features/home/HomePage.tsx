@@ -4,7 +4,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box,
   Typography,
-  Tabs,
   Tab,
   CircularProgress,
   useMediaQuery,
@@ -12,6 +11,7 @@ import {
   alpha,
   IconButton,
 } from '@mui/material';
+import FullWidthTabs from '../../components/FullWidthTabs';
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
 import OutlinedFlagOutlinedIcon from '@mui/icons-material/OutlinedFlagOutlined';
@@ -383,11 +383,10 @@ export default function HomePage({ onRecordChanged }: { onRecordChanged?: () => 
 
       {/* タブ */}
       <Box sx={{ borderBottom: '1px solid', borderColor: 'divider', mb: 0 }}>
-        <Tabs
+        <FullWidthTabs
           value={tabIndex}
           onChange={(_, v) => setTabIndex(v)}
-          variant="fullWidth"
-          TabIndicatorProps={{ sx: { height: 3, borderRadius: '10px 10px 0 0' } }}
+          indicatorSx={{ height: 3, borderRadius: '10px 10px 0 0' }}
         >
           <Tab
             icon={<PeopleOutlinedIcon sx={{ fontSize: '18px' }} />}
@@ -401,7 +400,7 @@ export default function HomePage({ onRecordChanged }: { onRecordChanged?: () => 
             label="目標"
             sx={{ minHeight: '48px', fontWeight: 'bold', borderRadius: '10px 10px 0 0' }}
           />
-        </Tabs>
+        </FullWidthTabs>
       </Box>
 
       {/* タイムライン */}
