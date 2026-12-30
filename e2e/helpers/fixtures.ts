@@ -2,17 +2,22 @@
 //
 // - testUser:       テストごとに新規作成し、テスト終了時に削除するユーザー（他テストと状態を共有しない）
 // - loggedInPage:   testUser でログイン済みの page
+// - createOtherUser: testUser 以外のユーザーを作る関数。作ったユーザーはテスト終了時にすべて削除する
 // - studyLogImages: testUser の記録の画像（Storage）を用意する。テスト終了時に testUser のフォルダの画像をすべて削除する
+// - avatars:        testUser が保存したプロフィール画像（Storage）の URL を調べる。テスト終了時に画像をすべて削除する
 // - context:        Google Fonts の CSS に外部へ通信せず空の CSS を返す（すべてのテストに適用）
 import { test as base, expect, type Page } from '@playwright/test';
 import { loginViaUi } from './auth';
+import { findAvatarUrl, removeAllAvatars } from './avatar';
 import { removeAllStudyLogImages, uploadStudyLogImage, type StudyLogImage } from './studyLogImage';
 import { createTestUser, deleteTestUser, type TestUser } from './testUser';
 
 type Fixtures = {
   testUser: TestUser;
   loggedInPage: Page;
+  createOtherUser: () => Promise<TestUser>;
   studyLogImages: { upload: (name: string) => Promise<StudyLogImage> };
+  avatars: { savedUrl: () => Promise<string> };
 };
 
 export const test = base.extend<Fixtures>({
@@ -40,11 +45,30 @@ export const test = base.extend<Fixtures>({
     await use(page);
   },
 
+  // eslint-disable-next-line no-empty-pattern
+  createOtherUser: async ({}, use) => {
+    const userIds: string[] = [];
+    await use(async () => {
+      const user = await createTestUser();
+      userIds.push(user.id);
+      return user;
+    });
+    // 1人の削除に失敗しても残りの削除は続け、最後にテストを失敗扱いにする
+    const results = await Promise.allSettled(userIds.map((id) => deleteTestUser(id)));
+    const errors = results.flatMap((r) => (r.status === 'rejected' ? [r.reason] : []));
+    if (errors.length > 0) throw new Error(errors.map(String).join('\n'));
+  },
+
   // Storage のファイルはユーザー削除では消えない。テストで用意した画像だけでなく、画面の操作でアップロードされた画像や、
   // 「消えたこと」を確かめるテストが失敗して残った画像も消すため、ファイル名ではなくユーザーのフォルダごと削除する
   studyLogImages: async ({ testUser }, use) => {
     await use({ upload: (name) => uploadStudyLogImage(testUser, name) });
     await removeAllStudyLogImages(testUser.id);
+  },
+
+  avatars: async ({ testUser }, use) => {
+    await use({ savedUrl: () => findAvatarUrl(testUser.id) });
+    await removeAllAvatars(testUser.id);
   },
 });
 

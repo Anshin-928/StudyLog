@@ -21,7 +21,7 @@ import { toast } from 'sonner';
 import { supabase, getSessionUser } from '../../lib/supabase';
 import { removeStudyLogImageByUrl } from '../record/studyLogImages';
 import { goalCategoryLabel } from '../../constants/goalGroups';
-import { fetchLikes, useLikeToggle } from './useLikes';
+import { fetchLikes, summarizeLikes, useLikeToggle } from './useLikes';
 import EditRecordDialog, { EditableEntry } from '../record/EditRecordDialog';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import TimelineItem from './TimelineItem';
@@ -87,6 +87,9 @@ export default function HomePage({ onRecordChanged }: { onRecordChanged?: () => 
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
   const [tabIndex, setTabIndex] = useState(0);
+  // 目標タブの記録は、最初に開いたときに取得する。一度開いたら、タブを切り替えても取り直さない
+  const [isGoalTabOpened, setIsGoalTabOpened] = useState(false);
+  const [refreshCount, setRefreshCount] = useState(0);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [myProfile, setMyProfile] = useState<MyProfile | null>(null);
   const [followLogs, setFollowLogs] = useState<TimelineEntry[]>([]);
@@ -150,6 +153,16 @@ export default function HomePage({ onRecordChanged }: { onRecordChanged?: () => 
     init();
   }, []);
 
+  const applyLikeUpdate = useCallback((logId: string, delta: number, likedByMe: boolean) => {
+    const update = (list: TimelineEntry[]) =>
+      list.map((e) =>
+        e.id === logId ? { ...e, likeCount: Math.max(0, e.likeCount + delta), likedByMe } : e,
+      );
+    setFollowLogs(update);
+    setGoalLogs(update);
+  }, []);
+  const { toggleLike, trackLikes } = useLikeToggle(myId, applyLikeUpdate);
+
   const fetchFollowLogs = useCallback(
     async (userId: string) => {
       setIsLoadingFollow(true);
@@ -163,30 +176,27 @@ export default function HomePage({ onRecordChanged }: { onRecordChanged?: () => 
         setFollowingCount(followingIds.length);
         const targetIds = [userId, ...followingIds];
 
-        const { data: profilesData } = await supabase
-          .from('profiles')
-          .select('id, display_name, avatar_url, goal_group, goal_category')
-          .in('id', targetIds);
-        const profileMap: Record<string, any> = {};
-        (profilesData ?? []).forEach((p: any) => {
-          profileMap[p.id] = {
-            displayName: p.display_name,
-            avatarUrl: p.avatar_url,
-            goalGroup: p.goal_group,
-            goalCategory: p.goal_category,
-          };
-        });
-
+        // 通信の往復を減らすため、投稿者のプロフィールといいねも記録と一緒に取得する。
+        // study_logs と profiles は likes 経由でも関連するので、投稿者をたどる外部キーを指定する
         const { data: logs } = await supabase
           .from('study_logs')
           .select(
-            'id, user_id, material_id, study_datetime, duration_minutes, pages, memo, image_url, materials(title, image_url, unit)',
+            'id, user_id, material_id, study_datetime, duration_minutes, pages, memo, image_url, materials(title, image_url, unit), profiles!study_logs_user_id_fkey(display_name, avatar_url, goal_group, goal_category), likes(study_log_id, user_id)',
           )
           .in('user_id', targetIds)
           .order('study_datetime', { ascending: false })
           .limit(40);
-        const { countMap, mySet } = await fetchLikes(
-          (logs ?? []).map((l: any) => l.id),
+        const profileMap: Record<string, any> = {};
+        (logs ?? []).forEach((l) => {
+          profileMap[l.user_id] = {
+            displayName: l.profiles.display_name,
+            avatarUrl: l.profiles.avatar_url,
+            goalGroup: l.profiles.goal_group,
+            goalCategory: l.profiles.goal_category,
+          };
+        });
+        const { countMap, mySet } = summarizeLikes(
+          (logs ?? []).flatMap((l) => l.likes),
           userId,
         );
         setFollowLogs(mapLogs(logs ?? [], profileMap, countMap, mySet));
@@ -228,10 +238,12 @@ export default function HomePage({ onRecordChanged }: { onRecordChanged?: () => 
           .in('user_id', eligibleIds)
           .order('study_datetime', { ascending: false })
           .limit(50);
-        const { countMap, mySet } = await fetchLikes(
+        const applyRecentLikes = trackLikes();
+        const likes = await fetchLikes(
           (logs ?? []).map((l: any) => l.id),
           userId,
         );
+        const { countMap, mySet } = applyRecentLikes(likes);
         setGoalLogs(mapLogs(logs ?? [], profileMap, countMap, mySet));
       } catch (e) {
         console.error(e);
@@ -239,18 +251,9 @@ export default function HomePage({ onRecordChanged }: { onRecordChanged?: () => 
         setIsLoadingGoal(false);
       }
     },
-    [mapLogs],
+    [mapLogs, trackLikes],
   );
 
-  const applyLikeUpdate = useCallback((logId: string, delta: number, likedByMe: boolean) => {
-    const update = (list: TimelineEntry[]) =>
-      list.map((e) =>
-        e.id === logId ? { ...e, likeCount: Math.max(0, e.likeCount + delta), likedByMe } : e,
-      );
-    setFollowLogs(update);
-    setGoalLogs(update);
-  }, []);
-  const toggleLike = useLikeToggle(myId, applyLikeUpdate);
   const handleToggleLike = useCallback(
     (entry: TimelineEntry) => {
       toggleLike(entry.id, entry.likedByMe);
@@ -258,10 +261,9 @@ export default function HomePage({ onRecordChanged }: { onRecordChanged?: () => 
     [toggleLike],
   );
 
-  const handleRefresh = useCallback(() => {
-    if (myId) fetchFollowLogs(myId);
-    if (myId && myProfile?.goalGroup) fetchGoalLogs(myId, myProfile.goalGroup);
-  }, [myId, myProfile, fetchFollowLogs, fetchGoalLogs]);
+  // 一覧を取り直す。削除などの通信中に目標タブが開かれても、終わった時点の状態で取り直せるよう、
+  // ここでは直接取得せず、下の useEffect に合図だけを送る
+  const handleRefresh = useCallback(() => setRefreshCount((count) => count + 1), []);
 
   // 操作しようとした記録がDBに無かった場合。画面に残っている古いカードを消すため一覧を取り直す
   // 消えていたのが今日の記録ならストリークも変わるので、削除できたときと同じく取り直す
@@ -302,11 +304,12 @@ export default function HomePage({ onRecordChanged }: { onRecordChanged?: () => 
 
   useEffect(() => {
     if (myId) fetchFollowLogs(myId);
-  }, [myId, fetchFollowLogs]);
+  }, [refreshCount, myId, fetchFollowLogs]);
   useEffect(() => {
+    if (!isGoalTabOpened) return;
     if (myId && myProfile?.goalGroup) fetchGoalLogs(myId, myProfile.goalGroup);
     else setIsLoadingGoal(false);
-  }, [myId, myProfile, fetchGoalLogs]);
+  }, [refreshCount, isGoalTabOpened, myId, myProfile, fetchGoalLogs]);
 
   return (
     <Box
@@ -385,7 +388,10 @@ export default function HomePage({ onRecordChanged }: { onRecordChanged?: () => 
       <Box sx={{ borderBottom: '1px solid', borderColor: 'divider', mb: 0 }}>
         <FullWidthTabs
           value={tabIndex}
-          onChange={(_, v) => setTabIndex(v)}
+          onChange={(_, v) => {
+            setTabIndex(v);
+            if (v === 1) setIsGoalTabOpened(true);
+          }}
           indicatorSx={{ height: 3, borderRadius: '10px 10px 0 0' }}
         >
           <Tab
