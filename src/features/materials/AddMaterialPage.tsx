@@ -14,7 +14,6 @@ import {
   CircularProgress,
   IconButton,
   Divider,
-  Tabs,
   Tab,
   Autocomplete,
   Dialog,
@@ -25,6 +24,7 @@ import {
   useTheme,
   alpha,
 } from '@mui/material';
+import FullWidthTabs from '../../components/FullWidthTabs';
 import { toast } from 'sonner';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import SearchIcon from '@mui/icons-material/Search';
@@ -386,7 +386,7 @@ export default function AddMaterialPage() {
           color: 'text.primary',
         }}
       >
-        <Tabs value={tabIndex} onChange={(_, v) => setTabIndex(v)} variant="fullWidth">
+        <FullWidthTabs value={tabIndex} onChange={(_, v) => setTabIndex(v)}>
           <Tab
             icon={isMobile ? undefined : <SearchIcon />}
             iconPosition="start"
@@ -407,7 +407,7 @@ export default function AddMaterialPage() {
               minHeight: isMobile ? '48px' : '56px',
             }}
           />
-        </Tabs>
+        </FullWidthTabs>
       </Box>
 
       {/* ========== タブ0: 検索 ========== */}
