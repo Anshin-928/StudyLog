@@ -10,8 +10,6 @@ import {
   Button,
   TextField,
   CircularProgress,
-  Snackbar,
-  Alert,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -22,6 +20,7 @@ import {
   alpha,
   MenuItem,
 } from '@mui/material';
+import { toast } from 'sonner';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined';
 import DeleteForeverOutlinedIcon from '@mui/icons-material/DeleteForeverOutlined';
@@ -259,18 +258,6 @@ export default function SettingsContent() {
   const [email, setEmail] = useState('');
   const [userId, setUserId] = useState('');
 
-  const [snackbar, setSnackbar] = useState<{
-    open: boolean;
-    message: string;
-    severity: 'success' | 'error';
-  }>({
-    open: false,
-    message: '',
-    severity: 'success',
-  });
-  const showSnackbar = (message: string, severity: 'success' | 'error' = 'success') =>
-    setSnackbar({ open: true, message, severity });
-
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -312,10 +299,10 @@ export default function SettingsContent() {
         .update({ is_public: newValue })
         .eq('id', user.id);
       if (error) throw error;
-      showSnackbar(newValue ? 'アカウントを公開しました' : 'アカウントを非公開にしました');
+      toast.success(newValue ? 'アカウントを公開しました。' : 'アカウントを非公開にしました。');
     } catch {
       setIsPublic(!newValue);
-      showSnackbar('設定の保存に失敗しました', 'error');
+      toast.error('設定の保存に失敗しました。');
     } finally {
       setIsPublicSaving(false);
     }
@@ -347,7 +334,7 @@ export default function SettingsContent() {
         password: currentPassword,
       });
       if (signInError) {
-        showSnackbar('現在のパスワードが正しくありません', 'error');
+        toast.error('現在のパスワードが正しくありません。');
         return;
       }
       const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
@@ -355,9 +342,9 @@ export default function SettingsContent() {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      showSnackbar('パスワードを変更しました');
+      toast.success('パスワードを変更しました。');
     } catch {
-      showSnackbar('パスワードの変更に失敗しました', 'error');
+      toast.error('パスワードの変更に失敗しました。');
     } finally {
       setIsChangingPassword(false);
     }
@@ -381,14 +368,14 @@ export default function SettingsContent() {
         body: JSON.stringify({ category: contactCategory, message }),
       });
       if (res.status === 429) {
-        showSnackbar('送信回数の上限に達しました。時間をおいて再試行してください', 'error');
+        toast.error('送信回数の上限に達しました。時間をおいて再試行してください。');
         return;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setContactMessage('');
-      showSnackbar('お問い合わせを送信しました');
+      toast.success('お問い合わせを送信しました。');
     } catch {
-      showSnackbar('お問い合わせの送信に失敗しました', 'error');
+      toast.error('お問い合わせの送信に失敗しました。');
     } finally {
       setIsSendingContact(false);
     }
@@ -704,17 +691,6 @@ export default function SettingsContent() {
         onClose={() => setIsDeleteDialogOpen(false)}
         onDeleted={() => {}}
       />
-
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={4000}
-        onClose={() => setSnackbar((s) => ({ ...s, open: false }))}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert severity={snackbar.severity} sx={{ width: '100%' }}>
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
     </>
   );
 }

@@ -8,6 +8,7 @@ import {
   setStudyLogImageUrl,
 } from '../../helpers/studyLog';
 import { studyLogImageExists } from '../../helpers/studyLogImage';
+import { notification } from '../../helpers/notification';
 import { chooseTimelineItemMenu, timelineItem } from '../../helpers/timeline';
 
 test.describe('記録の削除', () => {
@@ -32,7 +33,7 @@ test.describe('記録の削除', () => {
     await dialog.getByRole('button', { name: '削除' }).click();
 
     await expect(dialog).toBeHidden();
-    await expect(page.getByRole('alert')).toHaveText('記録を削除しました');
+    await expect(notification(page)).toHaveText('記録を削除しました。');
     // 削除後はタイムラインを再取得する（読み込み中は一覧ごと消える）ため、残す記録が再表示されるのを待ってから確認する
     await expect(timelineItem(page, keptMemo)).toBeVisible();
     await expect(page.getByText(targetMemo)).toHaveCount(0);
@@ -85,7 +86,7 @@ test.describe('記録の削除', () => {
     await dialog.getByRole('button', { name: '削除' }).click();
 
     await expect(dialog).toBeHidden();
-    await expect(page.getByRole('alert')).toHaveText(
+    await expect(notification(page)).toHaveText(
       '記録が見つかりませんでした。すでに削除されている可能性があります。',
     );
     // 一覧を取り直すため、残す記録が再表示されるのを待ってから、古いカードが消えたことを確かめる
@@ -118,7 +119,7 @@ test.describe('記録の削除', () => {
     await dialog.getByRole('button', { name: '削除' }).click();
 
     // 画像の削除は完了を待たずに行われる。記録の削除が終わったことを確かめてから、画像が消えるのを待つ
-    await expect(page.getByRole('alert')).toHaveText('記録を削除しました');
+    await expect(notification(page)).toHaveText('記録を削除しました。');
     expect(await findStudyLog(targetId)).toBeNull();
     await expect.poll(() => studyLogImageExists(targetImage.path)).toBe(false);
     expect(await studyLogImageExists(keptImage.path)).toBe(true);

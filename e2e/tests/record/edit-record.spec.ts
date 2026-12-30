@@ -15,6 +15,7 @@ import {
   studyLogImageExists,
   studyLogImagePathFromPublicUrl,
 } from '../../helpers/studyLogImage';
+import { notification } from '../../helpers/notification';
 import { chooseTimelineItemMenu, timelineItem } from '../../helpers/timeline';
 
 // 画像の欄（文言は画像の有無で変わる）を押して開くファイル選択で、小さな PNG を選ぶ
@@ -107,7 +108,7 @@ test.describe('記録の編集', () => {
     await dialog.getByRole('button', { name: '変更' }).click();
 
     await expect(dialog).toBeHidden();
-    await expect(page.getByRole('alert')).toHaveText(
+    await expect(notification(page)).toHaveText(
       '記録が見つかりませんでした。すでに削除されている可能性があります。',
     );
     // 一覧を取り直すため、残す記録が再表示されるのを待ってから、古いカードが消えたことを確かめる
@@ -190,7 +191,7 @@ test.describe('記録の編集', () => {
     const newPath = await uploadedPath;
 
     await expect(dialog).toBeHidden();
-    await expect(page.getByRole('alert')).toHaveText('記録を更新しました');
+    await expect(notification(page)).toHaveText('記録を更新しました。');
     // アップロード先は自分のフォルダ（<ユーザーID>/<時刻>_<ランダム>.png）
     expect(newPath).toMatch(new RegExp(`^${testUser.id}/\\d+_[0-9a-z]+\\.png$`));
     const imageUrl = (await findStudyLog(logId))?.image_url ?? null;
@@ -227,7 +228,7 @@ test.describe('記録の編集', () => {
     const newPath = await uploadedPath;
 
     await expect(dialog).toBeHidden();
-    await expect(page.getByRole('alert')).toHaveText(
+    await expect(notification(page)).toHaveText(
       '記録が見つかりませんでした。すでに削除されている可能性があります。',
     );
     await expect(timelineItem(page, keptMemo)).toBeVisible();

@@ -13,7 +13,7 @@ describe('validateImageFile', () => {
 
   test('対応していない形式はエラーになる', () => {
     expect(validateImageFile(fileOf('image/svg+xml'))).toBe(
-      'JPG・PNG・WebP・GIF形式のみ対応しています',
+      'JPG・PNG・WebP・GIF形式のみ対応しています。',
     );
   });
 
@@ -23,7 +23,7 @@ describe('validateImageFile', () => {
 
   test('上限を1バイトでも超えるとエラーになる', () => {
     expect(validateImageFile(fileOf('image/png', MAX_IMAGE_SIZE_BYTES + 1))).toBe(
-      'ファイルサイズは10MB以下にしてください',
+      'ファイルサイズは10MB以下にしてください。',
     );
   });
 });

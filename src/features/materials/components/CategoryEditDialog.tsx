@@ -12,12 +12,11 @@ import {
   TextField,
   Popover,
   CircularProgress,
-  Snackbar,
-  Alert,
   Typography,
   useTheme,
   alpha,
 } from '@mui/material';
+import { toast } from 'sonner';
 import DragIndicatorOutlinedIcon from '@mui/icons-material/DragIndicatorOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import AddIcon from '@mui/icons-material/Add';
@@ -174,13 +173,6 @@ export default function CategoryEditDialog({ open, onClose, onUpdated }: Categor
 
   const [deleteCategoryId, setDeleteCategoryId] = useState<string | null>(null);
   const deleteCategoryName = categories.find((c) => c.id === deleteCategoryId)?.name ?? '';
-
-  const [snackbar, setSnackbar] = useState<{ open: boolean; message: string }>({
-    open: false,
-    message: '',
-  });
-  const showSnackbar = (message: string) => setSnackbar({ open: true, message });
-  const handleSnackbarClose = () => setSnackbar((s) => ({ ...s, open: false }));
 
   // ==========================================
   // dnd-kit センサー設定
@@ -346,7 +338,7 @@ export default function CategoryEditDialog({ open, onClose, onUpdated }: Categor
       onClose();
     } catch (error) {
       console.error('保存エラー:', error);
-      showSnackbar('保存中にエラーが発生しました。時間をおいて再度お試しください。');
+      toast.error('保存中にエラーが発生しました。時間をおいて再度お試しください。');
     } finally {
       setIsSaving(false);
     }
@@ -497,17 +489,6 @@ export default function CategoryEditDialog({ open, onClose, onUpdated }: Categor
         onConfirm={handleConfirmDelete}
         onCancel={() => setDeleteCategoryId(null)}
       />
-
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={4000}
-        onClose={handleSnackbarClose}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert onClose={handleSnackbarClose} severity="error" sx={{ width: '100%' }}>
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
     </>
   );
 }

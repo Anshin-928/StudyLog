@@ -8,8 +8,6 @@ import {
   TextField,
   Button,
   CircularProgress,
-  Snackbar,
-  Alert,
   useMediaQuery,
   useTheme,
   alpha,
@@ -17,6 +15,7 @@ import {
   Autocomplete,
   IconButton,
 } from '@mui/material';
+import { toast } from 'sonner';
 import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined';
 import PhotoCameraRoundedIcon from '@mui/icons-material/PhotoCameraRounded';
 import OutlinedFlagOutlinedIcon from '@mui/icons-material/OutlinedFlagOutlined';
@@ -76,18 +75,6 @@ export default function EditProfilePage({ onProfileSaved }: EditProfileProps) {
   const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
   const [previewAvatarUrl, setPreviewAvatarUrl] = useState<string | null>(null);
 
-  const [snackbar, setSnackbar] = useState<{
-    open: boolean;
-    message: string;
-    severity: 'success' | 'error';
-  }>({
-    open: false,
-    message: '',
-    severity: 'success',
-  });
-  const showSnackbar = (message: string, severity: 'success' | 'error' = 'success') =>
-    setSnackbar({ open: true, message, severity });
-
   useEffect(() => {
     const fetchProfile = async () => {
       setIsLoading(true);
@@ -135,7 +122,7 @@ export default function EditProfilePage({ onProfileSaved }: EditProfileProps) {
 
     const validationError = validateImageFile(file);
     if (validationError) {
-      setSnackbar({ open: true, message: validationError, severity: 'error' });
+      toast.error(validationError);
       return;
     }
 
@@ -177,7 +164,7 @@ export default function EditProfilePage({ onProfileSaved }: EditProfileProps) {
       if (pendingAvatarFile) {
         const validationError = validateImageFile(pendingAvatarFile);
         if (validationError) {
-          setSnackbar({ open: true, message: validationError, severity: 'error' });
+          toast.error(validationError);
           return;
         }
         const fileName = `${user.id}_${Date.now()}.${safeImageExt(pendingAvatarFile)}`;
@@ -224,7 +211,7 @@ export default function EditProfilePage({ onProfileSaved }: EditProfileProps) {
       navigate('/profile');
     } catch (e) {
       console.error(e);
-      showSnackbar('保存に失敗しました', 'error');
+      toast.error('保存に失敗しました。');
     } finally {
       setIsSaving(false);
     }
@@ -699,17 +686,6 @@ export default function EditProfilePage({ onProfileSaved }: EditProfileProps) {
         onProceed={() => blocker.proceed?.()}
         onCancel={() => blocker.reset?.()}
       />
-
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={4000}
-        onClose={() => setSnackbar((s) => ({ ...s, open: false }))}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert severity={snackbar.severity} sx={{ width: '100%' }}>
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
     </Box>
   );
 }
